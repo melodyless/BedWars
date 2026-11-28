@@ -2178,24 +2178,24 @@ class VoxelWorld {
   // =========================================================
   generateGunBattleMap() {
     this.bedStatus = { red: false, blue: false, green: false, yellow: false };
-    const halfW = 38;
-    const halfL = 32;
+    const halfW = 72;
+    const halfL = 58;
 
     // 1. Arena Floor & Perimeter Walls
     for (let x = -halfW; x <= halfW; x++) {
       for (let z = -halfL; z <= halfL; z++) {
         let floorType = 'STONE_BRICK';
-        if (z >= 23) floorType = (Math.abs(x) <= 8) ? 'RED_WOOL' : 'STONE';
-        else if (z <= -23) floorType = (Math.abs(x) <= 8) ? 'BLUE_WOOL' : 'STONE';
-        else if ((Math.abs(x) + Math.abs(z)) % 8 === 0) floorType = 'MOSSY_STONE_BRICK';
+        if (z >= 46) floorType = (Math.abs(x) <= 14) ? 'RED_WOOL' : 'STONE';
+        else if (z <= -46) floorType = (Math.abs(x) <= 14) ? 'BLUE_WOOL' : 'STONE';
+        else if ((Math.abs(x) + Math.abs(z)) % 10 === 0) floorType = 'MOSSY_STONE_BRICK';
 
         this.setBlock(x, 0, z, floorType, false);
         this.setBlock(x, -1, z, 'OBSIDIAN', false);
 
         // Perimeter Walls
         if (Math.abs(x) === halfW || Math.abs(z) === halfL) {
-          for (let y = 1; y <= 5; y++) {
-            const wType = (y === 5) ? 'OBSIDIAN' : (y === 3 && (x + z) % 4 === 0 ? 'GLOWSTONE' : 'STONE_BRICK');
+          for (let y = 1; y <= 6; y++) {
+            const wType = (y === 6) ? 'OBSIDIAN' : (y === 3 && (x + z) % 6 === 0 ? 'GLOWSTONE' : 'STONE_BRICK');
             this.setBlock(x, y, z, wType, false);
           }
         }
@@ -2204,11 +2204,11 @@ class VoxelWorld {
 
     // 2. Define 5 Capture Zones (A, B, C, D, E), each EXACTLY 2x2 blocks!
     const zoneDefs = [
-      { id: 'A', x0: -25, z0: 0 },
-      { id: 'B', x0: -13, z0: -10 },
+      { id: 'A', x0: -44, z0: 0 },
+      { id: 'B', x0: -22, z0: -20 },
       { id: 'C', x0: -1, z0: -1 },
-      { id: 'D', x0: 12, z0: 9 },
-      { id: 'E', x0: 24, z0: 0 }
+      { id: 'D', x0: 21, z0: 19 },
+      { id: 'E', x0: 43, z0: 0 }
     ];
     this.gunZones = zoneDefs.map(def => {
       for (let dx = 0; dx <= 1; dx++) {
@@ -2230,7 +2230,7 @@ class VoxelWorld {
       return zone;
     });
 
-    // 3. Tactical Cover: Spawn Barriers, Wooden Crate Stacks, L-Walls, Mid Pillars & Side Sniper Catwalks
+    // 3. Tactical Cover: Spawn Barriers, Wooden Crate Stacks, L-Walls, Mid Bunkers & Side Sniper Catwalks
     const buildWall = (x1, z1, x2, z2, h, mat = 'STONE_BRICK') => {
       for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
         for (let z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) {
@@ -2242,45 +2242,46 @@ class VoxelWorld {
     };
 
     // Red & Blue Spawn Cover Walls
-    buildWall(-7, 21, -2, 21, 2, 'STONE_BRICK');
-    buildWall(2, 21, 7, 21, 2, 'STONE_BRICK');
-    buildWall(-7, -21, -2, -21, 2, 'STONE_BRICK');
-    buildWall(2, -21, 7, -21, 2, 'STONE_BRICK');
+    buildWall(-14, 42, -5, 42, 3, 'STONE_BRICK');
+    buildWall(5, 42, 14, 42, 3, 'STONE_BRICK');
+    buildWall(-14, -42, -5, -42, 3, 'STONE_BRICK');
+    buildWall(5, -42, 14, -42, 3, 'STONE_BRICK');
 
-    // Crates & Cover Bunkers around A, B, C, D, E Zones
+    // Crates & Cover Bunkers around A, B, C, D, E Zones & Lanes
     const crates = [
       // Around C (center)
-      [-5, -4], [-5, 4], [4, -4], [4, 4],
+      [-8, -7], [-8, 6], [7, -7], [7, 6],
       // Around A & E flanks
-      [-28, -4], [-21, 4], [-21, -5],
-      [27, 4], [20, -4], [20, 5],
+      [-49, -6], [-39, 6], [-39, -7], [-50, 7],
+      [48, 6], [38, -6], [38, 7], [49, -7],
       // Around B & D
-      [-16, -14], [-9, -6], [-17, -6],
-      [15, 13], [8, 5], [16, 5],
-      // Mid-lane waist-high & tall tactical blocks
-      [-8, 13], [7, -13], [-19, 13], [18, -13],
-      [0, 11], [0, -11], [-30, 10], [29, -10]
+      [-28, -25], [-17, -15], [-28, -14],
+      [27, 24], [16, 14], [27, 13],
+      // Mid-lane & flank tactical cover
+      [-16, 26], [15, -26], [-34, 24], [33, -24],
+      [0, 22], [0, -22], [-54, 22], [53, -22],
+      [-26, 12], [25, -12], [-12, -34], [11, 33]
     ];
     for (const [cx, cz] of crates) {
       buildWall(cx, cz, cx + 1, cz + 1, 2, 'OAK_PLANKS');
     }
 
-    // L-shaped stone cover walls near midlanes
-    buildWall(-10, 2, -7, 2, 2, 'MOSSY_STONE_BRICK');
-    buildWall(-7, 2, -7, 5, 2, 'MOSSY_STONE_BRICK');
-    buildWall(7, -2, 10, -2, 2, 'MOSSY_STONE_BRICK');
-    buildWall(7, -5, 7, -2, 2, 'MOSSY_STONE_BRICK');
+    // L-shaped stone cover walls near midlanes & flanks
+    buildWall(-15, 4, -10, 4, 3, 'MOSSY_STONE_BRICK');
+    buildWall(-10, 4, -10, 9, 3, 'MOSSY_STONE_BRICK');
+    buildWall(10, -4, 15, -4, 3, 'MOSSY_STONE_BRICK');
+    buildWall(10, -9, 10, -4, 3, 'MOSSY_STONE_BRICK');
+    buildWall(-34, -4, -30, -4, 3, 'STONE_BRICK');
+    buildWall(30, 4, 34, 4, 3, 'STONE_BRICK');
 
-    // Side Elevated Sniper Platforms (x = -33..-30 and x = 30..33, y = 2 with step stairs)
-    for (const sx of [-32, 30]) {
-      buildWall(sx, -8, sx + 2, 8, 2, 'STONE_BRICK');
-      // Low parapet on inner edge
-      const innerX = sx < 0 ? sx + 2 : sx;
-      buildWall(innerX, -6, innerX, 6, 3, 'QUARTZ');
-      // Stairs on North & South ends
-      for (let dx = 0; dx <= 2; dx++) {
-        this.setBlock(sx + dx, 1, 9, 'OAK_PLANKS', false);
-        this.setBlock(sx + dx, 1, -9, 'OAK_PLANKS', false);
+    // Side Elevated Sniper Platforms (x = -63..-60 and x = 60..63, y = 2 with step stairs)
+    for (const sx of [-63, 60]) {
+      buildWall(sx, -16, sx + 3, 16, 2, 'STONE_BRICK');
+      const innerX = sx < 0 ? sx + 3 : sx;
+      buildWall(innerX, -13, innerX, 13, 3, 'QUARTZ');
+      for (let dx = 0; dx <= 3; dx++) {
+        this.setBlock(sx + dx, 1, 17, 'OAK_PLANKS', false);
+        this.setBlock(sx + dx, 1, -17, 'OAK_PLANKS', false);
       }
     }
   }

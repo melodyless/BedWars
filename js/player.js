@@ -103,6 +103,7 @@ class Player {
     this.miningBlock = null;
     this.miningTimer = 0;
     this.requiredMineTime = 1.0;
+    this.isLeftMouseDown = false;
     this.isRightMouseDown = false;
     this.placeCooldown = 0;
 
@@ -260,7 +261,8 @@ class Player {
       if (e.code === 'KeyG') {
         if (window.game && window.game.currentMode === 'gun_battle' && window.gunBattle) {
           if (window.gunBattle.isModalOpen) window.gunBattle.closeModal();
-          else window.gunBattle.openModal();
+          else if (!window.gunBattle.hasChosenWeapon) window.gunBattle.openModal();
+          else window.game.addChatMessage('§c[方块枪战] 武器已锁定，比赛中途不能更换武器！');
         }
         return;
       }
@@ -411,6 +413,7 @@ class Player {
 
       if (e.button === 0) {
         // Left click
+        this.isLeftMouseDown = true;
         this.startAttackOrMine();
       } else if (e.button === 2) {
         // Right click
@@ -443,10 +446,12 @@ class Player {
 
     this._onMouseUp = e => {
       if (e.button === 0) {
+        this.isLeftMouseDown = false;
         this.stopMining();
       } else if (e.button === 2) {
         e.preventDefault();
-        this.isRightMouseDown = false;
+        this.isLeftMouseDown = false;
+    this.isRightMouseDown = false;
 
         if (this.isDrawingBow) {
           const drawTime = this.bowDrawTime;
@@ -496,7 +501,8 @@ class Player {
     };
 
     this._onPointerLockChange = () => {
-      this.isRightMouseDown = false;
+      this.isLeftMouseDown = false;
+    this.isRightMouseDown = false;
       this.stopMining();
     };
 
@@ -1844,6 +1850,14 @@ class Player {
       }
     }
 
+    // Continuous gun firing while holding left mouse button
+    if (this.isLeftMouseDown && !this.chestIsOpen && !this.backpackIsOpen) {
+      const heldItem = this.hotbar[this.selectedSlot];
+      if (heldItem && heldItem.type === 'gun') {
+        this.startAttackOrMine();
+      }
+    }
+
     // Continuous block placing when holding right click
     if (this.isRightMouseDown) {
       this.placeCooldown -= dt;
@@ -2574,6 +2588,7 @@ class Player {
     this.activeChest = chest;
     this.chestIsOpen = true;
     this.stopMining();
+    this.isLeftMouseDown = false;
     this.isRightMouseDown = false;
     this.isMouseDown = false;
 
@@ -2805,6 +2820,7 @@ class Player {
     this.backpackIsOpen = true;
     this.selectedBackpackSlot = null;
     this.stopMining();
+    this.isLeftMouseDown = false;
     this.isRightMouseDown = false;
     this.isMouseDown = false;
 

@@ -217,6 +217,7 @@
   class GunBattleManager {
     constructor() {
       this.isModalOpen = false;
+      this.hasChosenWeapon = false;
       this.ensureModal();
     }
 
@@ -228,7 +229,7 @@
       modal.innerHTML = `
         <div style="background:#1e293b;border:3px solid #38bdf8;border-radius:14px;padding:20px;width:680px;max-width:95vw;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.8);">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:14px;">
-            <h3 style="margin:0;color:#38bdf8;">🔫 方块枪战 · 选择你的主战枪械 (按 G 随时更换)</h3>
+            <h3 style="margin:0;color:#38bdf8;">🔫 方块枪战 · 选择你的主战枪械 (选定后本局不可更换)</h3>
             <button id="gun-modal-close" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:bold;">关闭</button>
           </div>
           <div id="gun-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;"></div>
@@ -240,6 +241,10 @@
     }
 
     openModal() {
+      if (this.hasChosenWeapon) {
+        if (window.game) window.game.addChatMessage('§c[方块枪战] 武器已锁定，比赛中途不能更换武器！');
+        return;
+      }
       this.ensureModal();
       const grid = document.getElementById('gun-cards-grid');
       grid.innerHTML = '';
@@ -289,7 +294,8 @@
       p.selectedSlot = 0;
       p.updateHUD();
       p.updateHeldItemVisual();
-      if (window.game) window.game.addChatMessage(`§b已切换武器：§e${gun.name}`);
+      this.hasChosenWeapon = true;
+      if (window.game) window.game.addChatMessage(`§b已选定本局武器：§e${gun.name} §7(本局不可更换)`);
     }
 
     updateZones(dt) {

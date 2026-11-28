@@ -471,9 +471,10 @@ class BedwarsGame {
       // 2 Teams, 8 per Team (Player + 7 Red Bots vs 8 Blue Bots)
       this.teams = ['red', 'blue'];
       const gunIds = ['gun_rifle', 'gun_sniper', 'gun_shotgun', 'gun_smg', 'gun_rpg'];
+      if (window.gunBattle) window.gunBattle.hasChosenWeapon = false;
 
-      this.player.position.set(0, 1.2, 27);
-      this.player.spawnPoint = new THREE.Vector3(0, 1.2, 27);
+      this.player.position.set(0, 1.2, 51);
+      this.player.spawnPoint = new THREE.Vector3(0, 1.2, 51);
       this.player.velocity.set(0, 0, 0);
       this.player.onGround = false;
       this.player.yaw = 0;
@@ -488,8 +489,8 @@ class BedwarsGame {
 
       // 7 Red Teammates
       for (let i = 1; i <= 7; i++) {
-        const rx = -10 + i * 2.5;
-        const rz = 26 + (i % 2) * 2;
+        const rx = -14 + i * 3.5;
+        const rz = 49 + (i % 2) * 3;
         const gId = gunIds[i % gunIds.length];
         this.bots.push(new Bot(this.scene, this.world, {
           id: `red_gun_${i}`,
@@ -505,8 +506,8 @@ class BedwarsGame {
 
       // 8 Blue Enemies
       for (let i = 1; i <= 8; i++) {
-        const bx = -11 + i * 2.5;
-        const bz = -28 + (i % 2) * 2;
+        const bx = -16 + i * 3.5;
+        const bz = -52 + (i % 2) * 3;
         const gId = gunIds[(i + 2) % gunIds.length];
         this.bots.push(new Bot(this.scene, this.world, {
           id: `blue_gun_${i}`,
@@ -975,7 +976,7 @@ class BedwarsGame {
 
       if (this.currentMode === 'gun_battle') {
         this.addChatMessage('§b[方块枪战 8v8] 比赛开始！每队 8 人争夺 A B C D E 五个 2×2 占领区！');
-        this.addChatMessage('§e站在区上 5 秒即可占领，率先占领全部 5 个区的队伍获胜！按 §bG §e随时切换 5 种枪械！');
+        this.addChatMessage('§e站在区上 5 秒即可占领，率先占领全部 5 个区的队伍获胜！开局选定武器后中途不可更换！');
         if (window.gunBattle) {
           setTimeout(() => window.gunBattle.openModal(), 200);
         }
@@ -1596,7 +1597,7 @@ class BedwarsGame {
           return `<span style="display:inline-block;padding:2px 6px;margin:2px;border-radius:4px;background:${col};color:#fff;font-weight:bold;font-size:12px;">${z.id}${pct}</span>`;
         }).join('');
         teamsContainer.innerHTML = `
-          <div style="font-size:13px;color:#38bdf8;font-weight:bold;margin-bottom:4px;">按 <b>G</b> 切换 5 种枪械</div>
+          <div style="font-size:13px;color:#38bdf8;font-weight:bold;margin-bottom:4px;">开局选枪 · 中途不可更换</div>
           <div style="margin-bottom:6px;">${pills}</div>
           <div class="sb-team red"><span>[R] 红队 (8人):</span><span style="color:#f87171;font-weight:bold;">${redCount} / 5 区</span></div>
           <div class="sb-team blue"><span>[B] 蓝队 (8人):</span><span style="color:#60a5fa;font-weight:bold;">${blueCount} / 5 区</span></div>
