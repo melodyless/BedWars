@@ -109,14 +109,14 @@ class TouchControls {
           <span class="touch-btn-tag">丢弃</span>
         </div>
 
-        <!-- Attack / Break Block Button -->
-        <div id="touch-btn-attack" class="touch-action-btn btn-attack" title="攻击敌人 / 长按破坏方块">
+        <!-- Attack / Break Block Button (Hidden: handled by screen tap/long-press) -->
+        <div id="touch-btn-attack" class="touch-action-btn btn-attack" style="display:none;" title="攻击敌人 / 长按破坏方块">
           <span class="touch-btn-icon">⚔️</span>
           <span class="touch-btn-tag">破坏/攻击</span>
         </div>
 
-        <!-- Use Item / Place Block / Shoot Bow Button -->
-        <div id="touch-btn-use" class="touch-action-btn btn-use" title="长按搭桥 / 蓄力射箭 / 使用道具">
+        <!-- Use Item / Place Block / Shoot Bow Button (Hidden: handled by screen tap/long-press) -->
+        <div id="touch-btn-use" class="touch-action-btn btn-use" style="display:none;" title="短按放置 / 长按使用">
           <span class="touch-btn-icon">🧱</span>
           <span class="touch-btn-tag">放置/使用</span>
         </div>
@@ -602,12 +602,15 @@ class TouchControls {
                 self.player.handleRightClick();
               } else if (currentItem && currentItem.type === 'bow') {
                 self.handleUseStart();
+              } else if (currentItem && currentItem.type === 'gun') {
+                self.player.isLeftMouseDown = true;
+                self.player.startAttackOrMine();
               } else {
                 self.isScreenMining = true;
                 self.player.startAttackOrMine();
               }
             }
-          }, 240); // 240ms long-press triggers item use / block mining
+          }, 240); // 240ms long-press triggers item use / bow / auto-fire / block mining
         }
       }
     }, { passive: true });
@@ -653,6 +656,13 @@ class TouchControls {
             self.longPressTimer = null;
           }
 
+          if (self.player && self.player.isLeftMouseDown) {
+            self.player.isLeftMouseDown = false;
+          }
+          if (self.player && self.player.isDrawingBow) {
+            self.handleUseEnd();
+          }
+
           if (self.isScreenMining) {
             self.isScreenMining = false;
             if (self.player) self.player.stopMining();
@@ -675,11 +685,21 @@ class TouchControls {
                 ))
               );
 
-              if (isUsable) {
-                // Tapping screen directly uses/drinks held item
+              let isInteractiveTarget = false;
+              if (self.player.world && typeof self.player.world.raycast === 'function') {
+                const origin = new THREE.Vector3(self.player.position.x, self.player.position.y + self.player.eyeHeight, self.player.position.z);
+                const dir = new THREE.Vector3(-Math.sin(self.player.yaw) * Math.cos(self.player.pitch), Math.sin(self.player.pitch), -Math.cos(self.player.yaw) * Math.cos(self.player.pitch)).normalize();
+                const ray = self.player.world.raycast(origin, dir, 4.5);
+                if (ray.hit && ray.block && (ray.block.type === 'CHEST' || ray.block.type === 'CRAFTING_TABLE' || ray.block.type === 'FURNACE')) {
+                  isInteractiveTarget = true;
+                }
+              }
+
+              if (isUsable || isInteractiveTarget || (currentItem && currentItem.type === 'block')) {
+                // Short tap: place 1 block / use item / open chest or crafting table
                 self.player.handleRightClick();
               } else {
-                // Quick tap in screen: attack / interact
+                // Short tap: attack / fire gun
                 self.player.startAttackOrMine();
                 setTimeout(() => {
                   if (self.player) self.player.stopMining();
