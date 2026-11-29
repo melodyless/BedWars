@@ -1709,6 +1709,9 @@ class Player {
     if (this.isDead) return;
     this.isDead = true;
     this.health = 0;
+    if (window.gunBattle && typeof window.gunBattle.updateScopeOverlay === 'function') {
+      window.gunBattle.updateScopeOverlay(null, false);
+    }
     this.stopMining();
     if (this.backpackIsOpen) this.closeBackpack();
     this.effects = { speed: 0, jump: 0, invisibility: 0, regen: 0 };
@@ -1928,6 +1931,9 @@ class Player {
     let moveSpeed = this.keys.sneak ? this.sneakSpeed : this.walkSpeed;
     const heldNow = this.hotbar[this.selectedSlot];
     const isGunAiming = !!(heldNow && heldNow.type === 'gun' && this.isRightMouseDown && !this.chestIsOpen && !this.backpackIsOpen);
+    if (window.gunBattle && typeof window.gunBattle.updateScopeOverlay === 'function') {
+      window.gunBattle.updateScopeOverlay(heldNow && heldNow.type === 'gun' ? (heldNow.gunId || heldNow.id) : null, isGunAiming);
+    }
     if (heldNow && heldNow.type === 'gun' && window.GUN_MAP) {
       const gCfg = window.GUN_MAP[heldNow.gunId || heldNow.id];
       if (gCfg && gCfg.speedMult) moveSpeed *= gCfg.speedMult;

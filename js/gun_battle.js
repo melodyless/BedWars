@@ -218,7 +218,119 @@
   class GunBattleManager {
     constructor() {
       this.isModalOpen = false;
+      this._activeScopeGun = null;
+      this._isScopeVisible = false;
       this.ensureModal();
+    }
+
+    ensureScopeOverlay() {
+      let el = document.getElementById('gun-scope-overlay');
+      if (el) return el;
+      el = document.createElement('div');
+      el.id = 'gun-scope-overlay';
+      el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1500;display:none;align-items:center;justify-content:center;';
+      document.body.appendChild(el);
+      return el;
+    }
+
+    getScopeMarkup(gunId) {
+      if (gunId === 'gun_sniper') {
+        return `
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at center, transparent 26%, rgba(0,0,0,0.96) 28%);"></div>
+          <svg viewBox="0 0 400 400" style="position:relative;width:62vmin;height:62vmin;">
+            <circle cx="200" cy="200" r="185" fill="none" stroke="#111827" stroke-width="6"/>
+            <line x1="15" y1="200" x2="184" y2="200" stroke="#0f172a" stroke-width="2.5"/>
+            <line x1="216" y1="200" x2="385" y2="200" stroke="#0f172a" stroke-width="2.5"/>
+            <line x1="200" y1="15" x2="200" y2="184" stroke="#0f172a" stroke-width="2.5"/>
+            <line x1="200" y1="216" x2="200" y2="385" stroke="#0f172a" stroke-width="2.5"/>
+            <line x1="186" y1="200" x2="214" y2="200" stroke="#22c55e" stroke-width="1.5"/>
+            <line x1="200" y1="186" x2="200" y2="214" stroke="#22c55e" stroke-width="1.5"/>
+            <circle cx="200" cy="200" r="2.5" fill="#4ade80"/>
+            <circle cx="155" cy="200" r="2" fill="#0f172a"/><circle cx="115" cy="200" r="2" fill="#0f172a"/>
+            <circle cx="245" cy="200" r="2" fill="#0f172a"/><circle cx="285" cy="200" r="2" fill="#0f172a"/>
+            <circle cx="200" cy="240" r="2" fill="#0f172a"/><circle cx="200" cy="275" r="2" fill="#0f172a"/>
+            <circle cx="200" cy="310" r="2" fill="#0f172a"/>
+            <text x="200" y="348" text-anchor="middle" fill="#4ade80" font-size="12" font-family="monospace" font-weight="bold">AWP 8x</text>
+          </svg>`;
+      }
+      if (gunId === 'gun_rifle') {
+        return `
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at center, transparent 34%, rgba(0,0,0,0.45) 75%);"></div>
+          <svg viewBox="0 0 300 300" style="position:relative;width:36vmin;height:36vmin;">
+            <circle cx="150" cy="150" r="115" fill="none" stroke="rgba(15,23,42,0.88)" stroke-width="14"/>
+            <circle cx="150" cy="150" r="108" fill="none" stroke="#334155" stroke-width="2"/>
+            <circle cx="150" cy="150" r="22" fill="none" stroke="rgba(245,158,11,0.75)" stroke-width="1.5"/>
+            <line x1="115" y1="150" x2="134" y2="150" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="166" y1="150" x2="185" y2="150" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="150" y1="115" x2="150" y2="134" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="150" y1="166" x2="150" y2="185" stroke="#f59e0b" stroke-width="2"/>
+            <circle cx="150" cy="150" r="3" fill="#ef4444"/>
+            <text x="150" y="242" text-anchor="middle" fill="#fbbf24" font-size="11" font-family="monospace" font-weight="bold">AK-47 RED DOT</text>
+          </svg>`;
+      }
+      if (gunId === 'gun_smg') {
+        return `
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at center, transparent 38%, rgba(0,0,0,0.35) 80%);"></div>
+          <svg viewBox="0 0 300 300" style="position:relative;width:34vmin;height:34vmin;">
+            <rect x="42" y="55" width="216" height="190" rx="28" fill="none" stroke="rgba(15,23,42,0.9)" stroke-width="14"/>
+            <rect x="49" y="62" width="202" height="176" rx="22" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2"/>
+            <circle cx="150" cy="150" r="28" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="10 6"/>
+            <circle cx="150" cy="150" r="2.8" fill="#7dd3fc"/>
+            <line x1="110" y1="150" x2="124" y2="150" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="176" y1="150" x2="190" y2="150" stroke="#38bdf8" stroke-width="2"/>
+            <text x="150" y="226" text-anchor="middle" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="bold">MP5 HOLO</text>
+          </svg>`;
+      }
+      if (gunId === 'gun_shotgun') {
+        return `
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at center, transparent 42%, rgba(0,0,0,0.35) 85%);"></div>
+          <svg viewBox="0 0 300 300" style="position:relative;width:36vmin;height:36vmin;">
+            <circle cx="150" cy="150" r="56" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="14 8"/>
+            <path d="M90 130 L90 90 L130 90" fill="none" stroke="#f87171" stroke-width="3"/>
+            <path d="M210 130 L210 90 L170 90" fill="none" stroke="#f87171" stroke-width="3"/>
+            <path d="M90 170 L90 210 L130 210" fill="none" stroke="#f87171" stroke-width="3"/>
+            <path d="M210 170 L210 210 L170 210" fill="none" stroke="#f87171" stroke-width="3"/>
+            <circle cx="150" cy="150" r="3.5" fill="#fca5a5"/>
+            <text x="150" y="242" text-anchor="middle" fill="#fca5a5" font-size="11" font-family="monospace" font-weight="bold">M870 CHOKE</text>
+          </svg>`;
+      }
+      if (gunId === 'gun_rpg') {
+        return `
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at center, transparent 28%, rgba(0,0,0,0.92) 32%);"></div>
+          <svg viewBox="0 0 360 360" style="position:relative;width:54vmin;height:54vmin;">
+            <circle cx="180" cy="180" r="165" fill="none" stroke="#1e1b4b" stroke-width="8"/>
+            <line x1="35" y1="180" x2="325" y2="180" stroke="#c084fc" stroke-width="1.8"/>
+            <line x1="180" y1="45" x2="180" y2="315" stroke="#c084fc" stroke-width="1.8"/>
+            <polyline points="164,192 180,180 196,192" fill="none" stroke="#e879f9" stroke-width="2.5"/>
+            <line x1="158" y1="215" x2="202" y2="215" stroke="#c084fc" stroke-width="2"/>
+            <line x1="164" y1="242" x2="196" y2="242" stroke="#c084fc" stroke-width="2"/>
+            <line x1="170" y1="268" x2="190" y2="268" stroke="#c084fc" stroke-width="2"/>
+            <text x="180" y="305" text-anchor="middle" fill="#e879f9" font-size="12" font-family="monospace" font-weight="bold">RPG-7 OPTIC</text>
+          </svg>`;
+      }
+      return '';
+    }
+
+    updateScopeOverlay(gunId, isAiming) {
+      const el = this.ensureScopeOverlay();
+      const show = !!(isAiming && gunId && !this.isModalOpen);
+      if (show) {
+        if (this._activeScopeGun !== gunId) {
+          this._activeScopeGun = gunId;
+          el.innerHTML = this.getScopeMarkup(gunId);
+        }
+        if (!this._isScopeVisible) {
+          this._isScopeVisible = true;
+          el.style.display = 'flex';
+          const ch = document.getElementById('crosshair');
+          if (ch) ch.style.opacity = '0';
+        }
+      } else if (this._isScopeVisible) {
+        this._isScopeVisible = false;
+        el.style.display = 'none';
+        const ch = document.getElementById('crosshair');
+        if (ch) ch.style.opacity = '1';
+      }
     }
 
     ensureModal() {
