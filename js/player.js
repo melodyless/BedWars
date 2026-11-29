@@ -76,6 +76,7 @@ class Player {
     this.isInvisible = false;
     this.regenIntervalTimer = 0;
     this.passiveRegenTimer = 0;
+    this.regenCooldown = 0;
     this.lastAttackTime = 0;
 
     // Input States
@@ -1678,14 +1679,19 @@ class Player {
     this.updateHUD();
   }
 
-  takeDamage(amount, knockbackDir = null) {
+  takeDamage(amount, knockbackDir = null, isGunDamage = false) {
     if (this.isDead) return;
 
-    // Apply armor reduction
+    // Pause passive regen for 3.5s when taking damage
+    this.regenCooldown = 3.5;
+    this.passiveRegenTimer = 0;
+
+    // Apply armor reduction (guns have 50% armor penetration)
     let reduction = this.getArmorStats().reduction;
 
     const protLevel = (window.game && window.game.teamUpgrades && window.game.teamUpgrades.red) ? window.game.teamUpgrades.red.protection : 0;
     reduction = Math.min(0.85, reduction + protLevel * 0.15);
+    if (isGunDamage) reduction *= 0.5;
 
     const actualDamage = Math.max(1, Math.round(amount * (1 - reduction)));
     this.health -= actualDamage;
@@ -1832,8 +1838,11 @@ class Player {
     // 1. Potion Effects & Mining Progress Update
     this.updateEffects(dt);
 
-    // Passive natural regeneration: +3 HP per second
-    if (this.health > 0 && this.health < this.maxHealth) {
+    // Passive natural regeneration: +3 HP per second (paused 3.5s after taking damage)
+    if (this.regenCooldown > 0) {
+      this.regenCooldown = Math.max(0, this.regenCooldown - dt);
+      this.passiveRegenTimer = 0;
+    } else if (this.health > 0 && this.health < this.maxHealth) {
       this.passiveRegenTimer += dt;
       if (this.passiveRegenTimer >= 1.0) {
         const ticks = Math.floor(this.passiveRegenTimer);

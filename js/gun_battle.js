@@ -5,33 +5,33 @@
   const GUN_CATALOG = [
     {
       id: 'gun_rifle', name: 'AK-47 突击步枪', short: '步枪',
-      damage: 4, fireRate: 0.14, pellets: 1, spread: 0.015, range: 95, speedMult: 1.0, scopeFov: 52,
+      damage: 6, fireRate: 0.14, pellets: 1, spread: 0.015, range: 95, speedMult: 1.0, scopeFov: 52,
       color: 0xf59e0b, tracerColor: 0xfef08a,
-      desc: '全自动高精准步枪 · 伤害4 · 射速0.14s · 右键瞄准'
+      desc: '全自动高精准步枪 · 伤害6 · 射速0.14s · 右键瞄准'
     },
     {
       id: 'gun_sniper', name: 'AWP 狙击步枪', short: '狙击枪',
-      damage: 14, fireRate: 1.0, pellets: 1, spread: 0.001, range: 140, speedMult: 0.92, scopeFov: 28,
+      damage: 18, fireRate: 1.0, pellets: 1, spread: 0.001, range: 140, speedMult: 0.92, scopeFov: 28,
       color: 0x22c55e, tracerColor: 0x4ade80,
-      desc: '超高伤害远距狙杀 · 伤害14 · 右键开启高倍狙击镜'
+      desc: '超高伤害远距狙杀 · 伤害18 · 右键开启高倍狙击镜'
     },
     {
       id: 'gun_shotgun', name: 'M870 霰弹枪', short: '霰弹枪',
-      damage: 3, fireRate: 0.65, pellets: 6, spread: 0.09, range: 28, speedMult: 0.98, scopeFov: 60,
+      damage: 4, fireRate: 0.65, pellets: 6, spread: 0.09, range: 28, speedMult: 0.98, scopeFov: 60,
       color: 0xef4444, tracerColor: 0xfca5a5,
-      desc: '一次发射6颗弹丸(最高18伤) · 右键收束弹道'
+      desc: '一次发射6颗弹丸(最高24伤) · 右键收束弹道'
     },
     {
       id: 'gun_smg', name: 'MP5 冲锋枪', short: '冲锋枪',
-      damage: 3, fireRate: 0.085, pellets: 1, spread: 0.03, range: 68, speedMult: 1.15, scopeFov: 56,
+      damage: 4, fireRate: 0.085, pellets: 1, spread: 0.03, range: 68, speedMult: 1.15, scopeFov: 56,
       color: 0x38bdf8, tracerColor: 0x7dd3fc,
       desc: '极快射速 +15%移动速度 · 右键精准点射'
     },
     {
       id: 'gun_rpg', name: 'RPG 火箭筒', short: '火箭筒',
-      damage: 11, fireRate: 1.35, pellets: 1, spread: 0.006, range: 95, speedMult: 0.90, explosiveRadius: 4.2, scopeFov: 50,
+      damage: 16, fireRate: 1.35, pellets: 1, spread: 0.006, range: 95, speedMult: 0.90, explosiveRadius: 4.2, scopeFov: 50,
       color: 0xa855f7, tracerColor: 0xe879f9,
-      desc: '范围爆炸伤害11+击退 · 右键光学瞄准'
+      desc: '范围爆炸伤害16+击退 · 右键光学瞄准'
     }
   ];
 
@@ -198,13 +198,13 @@
           const dist = player.position.distanceTo(endPoint);
           if (dist <= gun.explosiveRadius) {
             const kb = player.position.clone().sub(endPoint).setY(0.3).normalize();
-            player.takeDamage(Math.max(4, Math.round(gun.damage * (1 - dist / (gun.explosiveRadius * 1.4)))), kb);
+            player.takeDamage(Math.max(4, Math.round(gun.damage * (1 - dist / (gun.explosiveRadius * 1.4)))), kb, true);
           }
         }
       } else if (hitEntity) {
         const kb = dir.clone().setY(0.1).normalize().multiplyScalar(0.35);
         if (hitIsPlayer) {
-          hitEntity.takeDamage(gun.damage, kb);
+          hitEntity.takeDamage(gun.damage, kb, true);
         } else {
           hitEntity.takeDamage(gun.damage, kb, shooterName);
           if (isPlayer && window.game && hitEntity.isDead) {
