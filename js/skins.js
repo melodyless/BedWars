@@ -479,40 +479,33 @@
         img.onload = () => {
           const { canvas, ctx } = this.createCanvas(64, 64);
 
-          // If standard Minecraft skin (64x64 or 64x32)
-          if ((img.width === 64 && (img.height === 64 || img.height === 32)) ||
-              (img.width === 128 && (img.height === 128 || img.height === 64))) {
-            ctx.drawImage(img, 0, 0, 64, img.height >= 64 ? 64 : 32);
-            // If 64x32 classic skin, synthesize 64x64 lower body
-            if (img.height < 64) {
-              // Copy right arm to left arm
+          // Support any 1:1 (64x64, 128x128, ...) or 2:1 (64x32, 128x64, ...) Minecraft skin
+          const is1to1 = (img.width === img.height && img.width >= 32);
+          const is2to1 = (img.width === img.height * 2 && img.width >= 64);
+          if (is1to1 || is2to1) {
+            ctx.drawImage(img, 0, 0, 64, is2to1 ? 32 : 64);
+            // If 2:1 classic skin, synthesize 64x64 lower body (left arm & left leg)
+            if (is2to1) {
               ctx.drawImage(canvas, 40, 16, 16, 16, 32, 48, 16, 16);
-              // Copy right leg to left leg
               ctx.drawImage(canvas, 0, 16, 16, 16, 16, 48, 16, 16);
             }
           } else {
-            // Arbitrary image/photo uploaded: intelligently map to head and torso!
-            // Head face: draw centered crop
+            // Arbitrary image/photo uploaded: map across head, torso, arms, and legs
             ctx.drawImage(img, 0, 0, img.width, img.height, 8, 8, 8, 8);
-            // Head sides and top
-            ctx.fillStyle = '#2b303c';
-            ctx.fillRect(0, 8, 8, 8);
-            ctx.fillRect(16, 8, 8, 8);
-            ctx.fillRect(24, 8, 8, 8);
-            ctx.fillRect(8, 0, 8, 8);
-            // Torso front
+            ctx.drawImage(img, 0, 0, img.width, img.height, 0, 8, 8, 8);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 16, 8, 8, 8);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 24, 8, 8, 8);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 8, 0, 8, 8);
+            // Torso front & back
             ctx.drawImage(img, 0, 0, img.width, img.height, 20, 20, 8, 12);
-            // Torso back & sides
-            ctx.fillStyle = '#1c212b';
-            ctx.fillRect(16, 20, 4, 12);
-            ctx.fillRect(28, 20, 4, 12);
-            ctx.fillRect(32, 20, 8, 12);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 32, 20, 8, 12);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 16, 20, 4, 12);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 28, 20, 4, 12);
             // Limbs
-            ctx.fillStyle = '#262d3a';
-            ctx.fillRect(40, 16, 16, 16);
-            ctx.fillRect(32, 48, 16, 16);
-            ctx.fillRect(0, 16, 16, 16);
-            ctx.fillRect(16, 48, 16, 16);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 44, 20, 4, 12);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 36, 52, 4, 12);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 4, 20, 4, 12);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 20, 52, 4, 12);
           }
 
           this.canvasCache[cacheKey] = canvas;
@@ -539,37 +532,45 @@
       const tw = targetCanvas.width;
       const th = targetCanvas.height;
 
-      // Scale factors: 1 skin pixel = 4 preview pixels
-      const scale = 4;
-      const headW = 8 * scale; // 32
-      const headH = 8 * scale; // 32
+      // Scale factors: 1 skin pixel = 2.5 preview pixels so full body (head+torso+legs) fits 64x80
+      const scale = 2.5;
+      const headW = Math.round(8 * scale); // 20
+      const headH = Math.round(8 * scale); // 20
       const headX = Math.round((tw - headW) / 2);
-      const headY = 4;
+      const headY = 2;
 
-      // 1. Head Base Face (8, 8, 8, 8)
+      // 1. Head Base Face (8, 8, 8, 8) + Hat Overlay (40, 8, 8, 8)
       ctx.drawImage(skinCanvas, 8, 8, 8, 8, headX, headY, headW, headH);
-
-      // 2. Hat / Hair Overlay (40, 8, 8, 8) if present
       ctx.drawImage(skinCanvas, 40, 8, 8, 8, headX, headY, headW, headH);
 
-      // 3. Torso Front (20, 20, 8, 12)
-      const torsoW = 8 * scale; // 32
-      const torsoH = 10 * scale; // 40
+      // 2. Torso Front (20, 20, 8, 12) + Jacket Overlay (20, 36, 8, 12)
+      const torsoW = Math.round(8 * scale); // 20
+      const torsoH = Math.round(12 * scale); // 30
       const torsoX = headX;
       const torsoY = headY + headH;
-      ctx.drawImage(skinCanvas, 20, 20, 8, 10, torsoX, torsoY, torsoW, torsoH);
+      ctx.drawImage(skinCanvas, 20, 20, 8, 12, torsoX, torsoY, torsoW, torsoH);
+      ctx.drawImage(skinCanvas, 20, 36, 8, 12, torsoX, torsoY, torsoW, torsoH);
 
-      // 4. Arms flanking torso
-      const armW = 4 * scale; // 16
-      const armH = 10 * scale; // 40
-      // Right arm (44, 20, 4, 10)
-      ctx.drawImage(skinCanvas, 44, 20, 4, 10, torsoX - armW + 2, torsoY, armW, armH);
-      // Left arm (36, 52, 4, 10)
-      ctx.drawImage(skinCanvas, 36, 52, 4, 10, torsoX + torsoW - 2, torsoY, armW, armH);
+      // 3. Arms flanking torso + Sleeve Overlays
+      const armW = Math.round(4 * scale); // 10
+      const armH = torsoH;
+      ctx.drawImage(skinCanvas, 44, 20, 4, 12, torsoX - armW, torsoY, armW, armH);
+      ctx.drawImage(skinCanvas, 44, 36, 4, 12, torsoX - armW, torsoY, armW, armH);
+      ctx.drawImage(skinCanvas, 36, 52, 4, 12, torsoX + torsoW, torsoY, armW, armH);
+      ctx.drawImage(skinCanvas, 52, 52, 4, 12, torsoX + torsoW, torsoY, armW, armH);
+
+      // 4. Legs below torso + Pant Overlays
+      const legW = Math.round(4 * scale); // 10
+      const legH = Math.round(10 * scale); // 25
+      const legY = torsoY + torsoH;
+      ctx.drawImage(skinCanvas, 4, 20, 4, 12, torsoX, legY, legW, legH);
+      ctx.drawImage(skinCanvas, 4, 36, 4, 12, torsoX, legY, legW, legH);
+      ctx.drawImage(skinCanvas, 20, 52, 4, 12, torsoX + legW, legY, legW, legH);
+      ctx.drawImage(skinCanvas, 4, 52, 4, 12, torsoX + legW, legY, legW, legH);
     }
 
     // Slice 64x64 skin canvas into 6 THREE.MeshLambertMaterials with NearestFilter for BoxGeometry
-    createBoxMaterials(skinCanvas, sx, sy, sw, sh, flipH = false) {
+    createBoxMaterials(skinCanvas, sx, sy, sw, sh, flipH = false, ox = null, oy = null) {
       const c = document.createElement('canvas');
       c.width = sw;
       c.height = sh;
@@ -581,6 +582,9 @@
         cx.scale(-1, 1);
       }
       cx.drawImage(skinCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+      if (ox !== null && oy !== null) {
+        cx.drawImage(skinCanvas, ox, oy, sw, sh, 0, 0, sw, sh);
+      }
 
       const tex = new THREE.CanvasTexture(c);
       tex.magFilter = THREE.NearestFilter;
@@ -628,21 +632,21 @@
         this.createBoxMaterials(skinCanvas, 24, 8, 8, 8)         // -Z Back
       ];
 
-      // 2. Torso (20, 20, 8, 12)
+      // 2. Torso (20, 20, 8, 12) + Jacket overlay
       const torsoMats = [
-        this.createBoxMaterials(skinCanvas, 16, 20, 4, 12),      // +X Right
-        this.createBoxMaterials(skinCanvas, 28, 20, 4, 12),      // -X Left
-        this.createBoxMaterials(skinCanvas, 20, 16, 8, 4),       // +Y Top
-        this.createBoxMaterials(skinCanvas, 28, 16, 8, 4),       // -Y Bottom
-        this.createBoxMaterials(skinCanvas, 20, 20, 8, 12),      // +Z Front
-        this.createBoxMaterials(skinCanvas, 32, 20, 8, 12)       // -Z Back
+        this.createBoxMaterials(skinCanvas, 16, 20, 4, 12, false, 16, 36),      // +X Right
+        this.createBoxMaterials(skinCanvas, 28, 20, 4, 12, false, 28, 36),      // -X Left
+        this.createBoxMaterials(skinCanvas, 20, 16, 8, 4, false, 20, 32),       // +Y Top
+        this.createBoxMaterials(skinCanvas, 28, 16, 8, 4, false, 28, 32),       // -Y Bottom
+        this.createBoxMaterials(skinCanvas, 20, 20, 8, 12, false, 20, 36),      // +Z Front
+        this.createBoxMaterials(skinCanvas, 32, 20, 8, 12, false, 32, 36)       // -Z Back
       ];
 
-      // 3. Arms & Legs
-      const rightArmMat = this.createBoxMaterials(skinCanvas, 44, 20, 4, 12);
-      const leftArmMat = this.createBoxMaterials(skinCanvas, 36, 52, 4, 12);
-      const rightLegMat = this.createBoxMaterials(skinCanvas, 4, 20, 4, 12);
-      const leftLegMat = this.createBoxMaterials(skinCanvas, 20, 52, 4, 12);
+      // 3. Arms & Legs (with 2nd-layer sleeve & pant overlays)
+      const rightArmMat = this.createBoxMaterials(skinCanvas, 44, 20, 4, 12, false, 44, 36);
+      const leftArmMat = this.createBoxMaterials(skinCanvas, 36, 52, 4, 12, false, 52, 52);
+      const rightLegMat = this.createBoxMaterials(skinCanvas, 4, 20, 4, 12, false, 4, 36);
+      const leftLegMat = this.createBoxMaterials(skinCanvas, 20, 52, 4, 12, false, 4, 52);
 
       const mats = {
         head: headMats,
