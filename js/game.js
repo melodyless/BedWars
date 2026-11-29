@@ -340,6 +340,10 @@ class BedwarsGame {
     const isSchoolBR = (mode === 'school_br');
     const isSurvivalWar = (mode === 'survival_war');
     const isGunBattle = (mode === 'gun_battle');
+    if (this.player) {
+      this.player.maxHealth = isGunBattle ? 40 : 20;
+      this.player.health = this.player.maxHealth;
+    }
 
     this.survivalDuelStarted = false;
     this.survivalDuelTimer = 300; // 5 minutes survival before 4-team duel
@@ -479,7 +483,9 @@ class BedwarsGame {
       this.player.onGround = false;
       this.player.yaw = 0;
       this.player.pitch = 0;
-      this.player.armorTier = 'iron';
+      this.player.armorTier = 'diamond';
+      this.player.maxHealth = 40;
+      this.player.health = 40;
       this.player.hotbar = [
         { id: 'gun_rifle', name: 'AK-47 突击步枪', type: 'gun', gunId: 'gun_rifle', damage: 4, count: 1 },
         { id: 'gun_sniper', name: 'AWP 狙击步枪', type: 'gun', gunId: 'gun_sniper', damage: 14, count: 1 },

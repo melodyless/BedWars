@@ -218,9 +218,78 @@
   class GunBattleManager {
     constructor() {
       this.isModalOpen = false;
+      this.autoFire = true;
       this._activeScopeGun = null;
       this._isScopeVisible = false;
       this.ensureModal();
+    }
+
+    ensureAutoFireBtn() {
+      let btn = document.getElementById('gun-autofire-btn');
+      if (btn) return btn;
+      btn = document.createElement('button');
+      btn.id = 'gun-autofire-btn';
+      btn.type = 'button';
+      btn.style.cssText = 'position:fixed;top:92px;right:16px;z-index:1600;padding:6px 12px;border-radius:8px;border:2px solid #22c55e;background:rgba(21,128,61,0.88);color:#fff;font-weight:bold;font-size:13px;cursor:pointer;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);';
+      const refreshLabel = () => {
+        btn.innerText = this.autoFire ? '🔥 自动射击: 开 (F)' : '🔥 自动射击: 关 (F)';
+        btn.style.background = this.autoFire ? 'rgba(21,128,61,0.88)' : 'rgba(51,65,85,0.88)';
+        btn.style.borderColor = this.autoFire ? '#22c55e' : '#64748b';
+      };
+      refreshLabel();
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        this.toggleAutoFire();
+      };
+      btn._refreshLabel = refreshLabel;
+      document.body.appendChild(btn);
+      return btn;
+    }
+
+    toggleAutoFire() {
+      this.autoFire = !this.autoFire;
+      const btn = this.ensureAutoFireBtn();
+      if (btn._refreshLabel) btn._refreshLabel();
+      if (window.game) window.game.addChatMessage(`§b[方块枪战] 自动射击已${this.autoFire ? '§a开启' : '§7关闭'}`);
+    }
+
+    updateAutoFire(player) {
+      const game = window.game;
+      const isGunMode = !!(game && game.currentMode === 'gun_battle' && game.isGameRunning);
+      const btn = this.ensureAutoFireBtn();
+      btn.style.display = isGunMode ? 'block' : 'none';
+      if (!isGunMode || !this.autoFire || !player || player.isDead || this.isModalOpen || player.chestIsOpen || player.backpackIsOpen) return;
+
+      const held = player.hotbar[player.selectedSlot];
+      if (!held || held.type !== 'gun') return;
+      const gun = GUN_MAP[held.gunId || held.id] || GUN_MAP.gun_rifle;
+      const world = game.world;
+      const bots = game.bots || [];
+      if (!world || bots.length === 0) return;
+
+      const origin = new THREE.Vector3(player.position.x, player.position.y + player.eyeHeight, player.position.z);
+      const dir = new THREE.Vector3(
+        -Math.sin(player.yaw) * Math.cos(player.pitch),
+        Math.sin(player.pitch),
+        -Math.cos(player.yaw) * Math.cos(player.pitch)
+      ).normalize();
+
+      const minDot = player.isRightMouseDown ? 0.985 : 0.965;
+      for (const b of bots) {
+        if (!b || b.isDead || b.team === 'red') continue;
+        const target = new THREE.Vector3(b.position.x, b.position.y + 0.95, b.position.z);
+        const toB = target.sub(origin);
+        const dist = toB.length();
+        if (dist > gun.range || dist < 0.5) continue;
+        toB.normalize();
+        if (dir.dot(toB) >= minDot) {
+          const wallRay = world.raycast(origin, toB, dist);
+          if (!wallRay.hit) {
+            player.startAttackOrMine();
+            break;
+          }
+        }
+      }
     }
 
     ensureScopeOverlay() {

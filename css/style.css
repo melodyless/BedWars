@@ -2227,7 +2227,7 @@ canvas#render-canvas {
 /* 1. Top Touch Bar */
 .touch-top-bar {
   position: absolute;
-  top: 10px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -2524,6 +2524,20 @@ canvas#render-canvas {
   bottom: 96px;
   right: 0px;
   background: rgba(60, 50, 40, var(--touch-opacity));
+}
+
+/* Gun Aim / Scope Toggle Button: upper right, clear of Sneak & Drop */
+.touch-action-btn.btn-aim {
+  width: 58px;
+  height: 58px;
+  top: 8px;
+  right: 20px;
+  background: rgba(14, 116, 144, var(--touch-opacity));
+  border-color: #38bdf8;
+}
+.touch-action-btn.btn-aim.pressed {
+  background: rgba(2, 132, 199, 0.95);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
 }
 
 /* 4. Floating Villager Shop Button */
@@ -2842,5 +2856,11 @@ body.touch-mode-active #crosshair {
     width: 42px;
     height: 42px;
     bottom: 80px;
+  }
+  .touch-action-btn.btn-aim {
+    width: 50px;
+    height: 50px;
+    top: 4px;
+    right: 16px;
   }
 }

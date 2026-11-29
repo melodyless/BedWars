@@ -266,6 +266,13 @@ class Player {
         return;
       }
 
+      if (e.code === 'KeyF') {
+        if (window.game && window.game.currentMode === 'gun_battle' && window.gunBattle && typeof window.gunBattle.toggleAutoFire === 'function') {
+          window.gunBattle.toggleAutoFire();
+        }
+        return;
+      }
+
       if (e.code === 'KeyC') {
         if (window.game && window.game.currentMode === 'survival_war') {
           if (window.survivalUI) {
@@ -1933,6 +1940,9 @@ class Player {
     const isGunAiming = !!(heldNow && heldNow.type === 'gun' && this.isRightMouseDown && !this.chestIsOpen && !this.backpackIsOpen);
     if (window.gunBattle && typeof window.gunBattle.updateScopeOverlay === 'function') {
       window.gunBattle.updateScopeOverlay(heldNow && heldNow.type === 'gun' ? (heldNow.gunId || heldNow.id) : null, isGunAiming);
+    }
+    if (window.gunBattle && typeof window.gunBattle.updateAutoFire === 'function') {
+      window.gunBattle.updateAutoFire(this);
     }
     if (heldNow && heldNow.type === 'gun' && window.GUN_MAP) {
       const gCfg = window.GUN_MAP[heldNow.gunId || heldNow.id];
