@@ -519,11 +519,15 @@ class TouchControls {
       self.handleUseEnd();
     };
 
-    this.dom.btnUse.addEventListener('touchstart', startUse, { passive: false });
-    this.dom.btnUse.addEventListener('touchend', endUse, { passive: false });
-    this.dom.btnUse.addEventListener('touchcancel', endUse, { passive: false });
-    this.dom.btnUse.addEventListener('pointerdown', startUse);
-    this.dom.btnUse.addEventListener('pointerup', endUse);
+    if (window.PointerEvent) {
+      this.dom.btnUse.addEventListener('pointerdown', startUse);
+      this.dom.btnUse.addEventListener('pointerup', endUse);
+      this.dom.btnUse.addEventListener('pointercancel', endUse);
+    } else {
+      this.dom.btnUse.addEventListener('touchstart', startUse, { passive: false });
+      this.dom.btnUse.addEventListener('touchend', endUse, { passive: false });
+      this.dom.btnUse.addEventListener('touchcancel', endUse, { passive: false });
+    }
 
     // D. Drop Item Button
     this.dom.btnDrop.addEventListener('touchstart', (e) => {
@@ -733,8 +737,11 @@ class TouchControls {
         }
       };
 
-      hotbarEl.addEventListener('touchstart', handleHotbarTouch, { passive: true });
-      hotbarEl.addEventListener('pointerdown', handleHotbarTouch);
+      if (window.PointerEvent) {
+        hotbarEl.addEventListener('pointerdown', handleHotbarTouch);
+      } else {
+        hotbarEl.addEventListener('touchstart', handleHotbarTouch, { passive: true });
+      }
     }
 
     // --- 7. Settings Modal Event Listeners ---
@@ -748,6 +755,7 @@ class TouchControls {
 
   handleUseStart() {
     if (!this.player || this.player.isDead) return;
+    if (this.isPlacingDown) return;
     this.isPlacingDown = true;
 
     const currentItem = this.player.hotbar[this.player.selectedSlot];
