@@ -2028,13 +2028,13 @@ class Bot {
         }
 
         // 3. Fire gun at visible enemies while moving or holding zone!
-        if (target && dist < 42.0 && this.hasLineOfSight(target.pos)) {
+        if (target && dist < 65.0 && this.hasLineOfSight(target.pos)) {
           const aimDx = target.pos.x - this.position.x;
           const aimDz = target.pos.z - this.position.z;
           this.targetYaw = Math.atan2(aimDx, aimDz);
           if (this.gunCooldown <= 0 && window.fireGun && window.GUN_MAP) {
             const gunCfg = window.GUN_MAP[this.gunId || 'gun_rifle'] || window.GUN_MAP.gun_rifle;
-            this.gunCooldown = Math.max(0.28, gunCfg.fireRate * 1.6);
+            this.gunCooldown = Math.max(0.18, gunCfg.fireRate * 1.25);
             const origin = new THREE.Vector3(this.position.x, this.position.y + 1.45, this.position.z);
             const aimTarget = new THREE.Vector3(target.pos.x, target.pos.y + 1.15, target.pos.z);
             const dir = aimTarget.sub(origin).normalize();

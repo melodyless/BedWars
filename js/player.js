@@ -1690,8 +1690,8 @@ class Player {
     let reduction = this.getArmorStats().reduction;
 
     const protLevel = (window.game && window.game.teamUpgrades && window.game.teamUpgrades.red) ? window.game.teamUpgrades.red.protection : 0;
-    reduction = Math.min(0.85, reduction + protLevel * 0.15);
-    if (isGunDamage) reduction *= 0.5;
+    reduction = Math.min(0.60, reduction + protLevel * 0.10);
+    if (isGunDamage) reduction *= 0.25;
 
     const actualDamage = Math.max(1, Math.round(amount * (1 - reduction)));
     this.health -= actualDamage;
