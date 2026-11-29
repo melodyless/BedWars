@@ -2250,17 +2250,18 @@ class VoxelWorld {
     // Crates & Cover Bunkers around A, B, C, D, E Zones & Lanes
     const crates = [
       // Around C (center)
-      [-8, -7], [-8, 6], [7, -7], [7, 6],
+      [-8, -7], [-8, 6], [7, -7], [7, 6], [-12, 0], [11, 0], [0, -10], [0, 9],
       // Around A & E flanks
-      [-49, -6], [-39, 6], [-39, -7], [-50, 7],
-      [48, 6], [38, -6], [38, 7], [49, -7],
+      [-49, -6], [-39, 6], [-39, -7], [-50, 7], [-44, -10], [-44, 9],
+      [48, 6], [38, -6], [38, 7], [49, -7], [43, 10], [43, -9],
       // Around B & D
-      [-28, -25], [-17, -15], [-28, -14],
-      [27, 24], [16, 14], [27, 13],
+      [-28, -25], [-17, -15], [-28, -14], [-22, -29],
+      [27, 24], [16, 14], [27, 13], [21, 28],
       // Mid-lane & flank tactical cover
       [-16, 26], [15, -26], [-34, 24], [33, -24],
       [0, 22], [0, -22], [-54, 22], [53, -22],
-      [-26, 12], [25, -12], [-12, -34], [11, 33]
+      [-26, 12], [25, -12], [-12, -34], [11, 33],
+      [-38, 34], [37, -34], [-6, 36], [5, -36]
     ];
     for (const [cx, cz] of crates) {
       buildWall(cx, cz, cx + 1, cz + 1, 2, 'OAK_PLANKS');
@@ -2273,6 +2274,50 @@ class VoxelWorld {
     buildWall(10, -9, 10, -4, 3, 'MOSSY_STONE_BRICK');
     buildWall(-34, -4, -30, -4, 3, 'STONE_BRICK');
     buildWall(30, 4, 34, 4, 3, 'STONE_BRICK');
+    buildWall(-5, -16, 5, -16, 2, 'STONE_BRICK');
+    buildWall(-5, 16, 5, 16, 2, 'STONE_BRICK');
+
+    // Enterable Tactical Houses & 2-Story Warehouses
+    const buildHouse = (x0, z0, x1, z1, wallH = 4, wallMat = 'STONE_BRICK', roofMat = 'OAK_PLANKS', hasStairs = false) => {
+      for (let x = x0; x <= x1; x++) {
+        for (let z = z0; z <= z1; z++) {
+          const isEdge = (x === x0 || x === x1 || z === z0 || z === z1);
+          const midX = Math.floor((x0 + x1) / 2);
+          const midZ = Math.floor((z0 + z1) / 2);
+          if (isEdge) {
+            const isDoor = (Math.abs(x - midX) <= 1 && (z === z0 || z === z1)) || (Math.abs(z - midZ) <= 1 && (x === x0 || x === x1));
+            const isWindow = !isDoor && ((x % 3 === 0 && (z === z0 || z === z1)) || (z % 3 === 0 && (x === x0 || x === x1)));
+            for (let y = 1; y <= wallH; y++) {
+              if (isDoor && y <= 3) continue;
+              if (isWindow && y === 2) continue;
+              this.setBlock(x, y, z, wallMat, false);
+            }
+          }
+          // Roof / 2nd Floor
+          this.setBlock(x, wallH + 1, z, roofMat, false);
+          // Roof parapet on outer rim
+          if (isEdge && (x + z) % 2 === 0) {
+            this.setBlock(x, wallH + 2, z, wallMat, false);
+          }
+        }
+      }
+      if (hasStairs) {
+        // Exterior stairs along z1 + 1 leading up to roof
+        for (let s = 1; s <= wallH + 1; s++) {
+          this.setBlock(x0 + s, s, z1 + 1, 'OAK_PLANKS', false);
+        }
+      }
+    };
+
+    // 1. Red & Blue Forward Outpost Houses
+    buildHouse(-18, 24, -10, 31, 4, 'STONE_BRICK', 'OAK_PLANKS', false);
+    buildHouse(10, -31, 18, -24, 4, 'STONE_BRICK', 'OAK_PLANKS', false);
+    // 2. Mid-West & Mid-East 2-Story Sniper Warehouses (with stairs to roof!)
+    buildHouse(-32, 10, -22, 19, 4, 'MOSSY_STONE_BRICK', 'STONE_BRICK', true);
+    buildHouse(22, -19, 32, -10, 4, 'MOSSY_STONE_BRICK', 'STONE_BRICK', true);
+    // 3. West & East Flank Guardhouses near A & E
+    buildHouse(-57, -17, -49, -9, 4, 'OAK_PLANKS', 'STONE_BRICK', false);
+    buildHouse(49, 9, 57, 17, 4, 'OAK_PLANKS', 'STONE_BRICK', false);
 
     // Side Elevated Sniper Platforms (x = -63..-60 and x = 60..63, y = 2 with step stairs)
     for (const sx of [-63, 60]) {

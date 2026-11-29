@@ -97,6 +97,12 @@ class TouchControls {
 
       <!-- Right Zone: Action Buttons (NetEase Bedrock Style) -->
       <div id="touch-right-zone" class="touch-right-zone">
+        <!-- Gun ADS Scope Toggle Button (visible when holding a gun) -->
+        <div id="touch-btn-aim" class="touch-action-btn btn-aim" style="display:none;background:rgba(56,189,248,0.28);border:2px solid #38bdf8;" title="开关瞄准镜">
+          <span class="touch-btn-icon">🎯</span>
+          <span class="touch-btn-tag">瞄准镜</span>
+        </div>
+
         <!-- Sneak Toggle Button (Secondary) -->
         <div id="touch-btn-sneak" class="touch-action-btn btn-sneak" title="下蹲/防掉虚空">
           <span class="touch-btn-icon">❖</span>
@@ -196,6 +202,7 @@ class TouchControls {
     this.dom.btnAttack = container.querySelector('#touch-btn-attack');
     this.dom.btnUse = container.querySelector('#touch-btn-use');
     this.dom.btnDrop = container.querySelector('#touch-btn-drop');
+    this.dom.btnAim = container.querySelector('#touch-btn-aim');
     this.dom.btnPause = container.querySelector('#touch-btn-pause');
     this.dom.btnSettings = container.querySelector('#touch-btn-settings');
     this.dom.btnSwitchMode = container.querySelector('#touch-btn-switch-mode');
@@ -540,6 +547,22 @@ class TouchControls {
       setTimeout(() => self.dom.btnDrop.classList.remove('pressed'), 180);
     }, { passive: false });
 
+    // D2. Gun ADS Scope Toggle Button
+    if (this.dom.btnAim) {
+      const toggleAim = (e) => {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        if (!self.player || self.player.isDead) return;
+        self.player.isRightMouseDown = !self.player.isRightMouseDown;
+        self.dom.btnAim.classList.toggle('pressed', self.player.isRightMouseDown);
+      };
+      if (window.PointerEvent) {
+        this.dom.btnAim.addEventListener('pointerdown', toggleAim);
+      } else {
+        this.dom.btnAim.addEventListener('touchstart', toggleAim, { passive: false });
+      }
+    }
+
     // E. Villager Interact Button
     this.dom.interactBtn.addEventListener('touchstart', (e) => {
       e.preventDefault();
@@ -767,10 +790,16 @@ class TouchControls {
     // --- 7. Settings Modal Event Listeners ---
     this.initSettingsModalEvents();
 
-    // Loop check for villager proximity to show Interact button
+    // Loop check for villager proximity to show Interact button & gun aim button
     setInterval(() => {
       self.checkVillagerPrompt();
-    }, 200);
+      if (self.dom.btnAim && self.player) {
+        const held = self.player.hotbar[self.player.selectedSlot];
+        const holdingGun = !!(held && held.type === 'gun' && !self.player.isDead);
+        self.dom.btnAim.style.display = holdingGun ? 'flex' : 'none';
+        self.dom.btnAim.classList.toggle('pressed', holdingGun && !!self.player.isRightMouseDown);
+      }
+    }, 150);
   }
 
   handleUseStart() {
