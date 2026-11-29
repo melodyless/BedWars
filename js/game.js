@@ -482,7 +482,11 @@ class BedwarsGame {
       this.player.armorTier = 'iron';
       this.player.hotbar = [
         { id: 'gun_rifle', name: 'AK-47 突击步枪', type: 'gun', gunId: 'gun_rifle', damage: 4, count: 1 },
-        null, null, null, null, null, null, null, null
+        { id: 'gun_sniper', name: 'AWP 狙击步枪', type: 'gun', gunId: 'gun_sniper', damage: 14, count: 1 },
+        { id: 'gun_shotgun', name: 'M870 霰弹枪', type: 'gun', gunId: 'gun_shotgun', damage: 3, count: 1 },
+        { id: 'gun_smg', name: 'MP5 冲锋枪', type: 'gun', gunId: 'gun_smg', damage: 3, count: 1 },
+        { id: 'gun_rpg', name: 'RPG 火箭筒', type: 'gun', gunId: 'gun_rpg', damage: 11, count: 1 },
+        null, null, null, null
       ];
       this.player.updateHUD();
       this.player.updateHeldItemVisual();
@@ -976,7 +980,7 @@ class BedwarsGame {
 
       if (this.currentMode === 'gun_battle') {
         this.addChatMessage('§b[方块枪战 8v8] 比赛开始！每队 8 人争夺 A B C D E 五个 2×2 占领区！');
-        this.addChatMessage('§e站在区上 5 秒即可占领，率先占领全部 5 个区的队伍获胜！开局选定武器后中途不可更换！');
+        this.addChatMessage('§e站在区上 5 秒即可占领，率先占领全部 5 个区的队伍获胜！按 §b1-5 §e或 §bG §e随时换枪，§b右键 §e瞄准开镜！');
         if (window.gunBattle) {
           setTimeout(() => window.gunBattle.openModal(), 200);
         }
@@ -1597,7 +1601,7 @@ class BedwarsGame {
           return `<span style="display:inline-block;padding:2px 6px;margin:2px;border-radius:4px;background:${col};color:#fff;font-weight:bold;font-size:12px;">${z.id}${pct}</span>`;
         }).join('');
         teamsContainer.innerHTML = `
-          <div style="font-size:13px;color:#38bdf8;font-weight:bold;margin-bottom:4px;">开局选枪 · 中途不可更换</div>
+          <div style="font-size:13px;color:#38bdf8;font-weight:bold;margin-bottom:4px;">按 <b>1-5</b> / <b>G</b> 换枪 · <b>右键</b>瞄准</div>
           <div style="margin-bottom:6px;">${pills}</div>
           <div class="sb-team red"><span>[R] 红队 (8人):</span><span style="color:#f87171;font-weight:bold;">${redCount} / 5 区</span></div>
           <div class="sb-team blue"><span>[B] 蓝队 (8人):</span><span style="color:#60a5fa;font-weight:bold;">${blueCount} / 5 区</span></div>

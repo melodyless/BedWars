@@ -5,33 +5,33 @@
   const GUN_CATALOG = [
     {
       id: 'gun_rifle', name: 'AK-47 突击步枪', short: '步枪',
-      damage: 4, fireRate: 0.14, pellets: 1, spread: 0.015, range: 75, speedMult: 1.0,
+      damage: 4, fireRate: 0.14, pellets: 1, spread: 0.015, range: 95, speedMult: 1.0, scopeFov: 52,
       color: 0xf59e0b, tracerColor: 0xfef08a,
-      desc: '全自动高精准步枪 · 伤害4 · 射速0.14s · 中远距离全能'
+      desc: '全自动高精准步枪 · 伤害4 · 射速0.14s · 右键瞄准'
     },
     {
       id: 'gun_sniper', name: 'AWP 狙击步枪', short: '狙击枪',
-      damage: 14, fireRate: 1.0, pellets: 1, spread: 0.001, range: 110, speedMult: 0.92, scopeFov: 32,
+      damage: 14, fireRate: 1.0, pellets: 1, spread: 0.001, range: 140, speedMult: 0.92, scopeFov: 28,
       color: 0x22c55e, tracerColor: 0x4ade80,
       desc: '超高伤害远距狙杀 · 伤害14 · 右键开启高倍狙击镜'
     },
     {
       id: 'gun_shotgun', name: 'M870 霰弹枪', short: '霰弹枪',
-      damage: 3, fireRate: 0.65, pellets: 6, spread: 0.09, range: 24, speedMult: 0.98,
+      damage: 3, fireRate: 0.65, pellets: 6, spread: 0.09, range: 28, speedMult: 0.98, scopeFov: 60,
       color: 0xef4444, tracerColor: 0xfca5a5,
-      desc: '一次发射6颗弹丸(最高18伤) · 近战掩体伏击神器'
+      desc: '一次发射6颗弹丸(最高18伤) · 右键收束弹道'
     },
     {
       id: 'gun_smg', name: 'MP5 冲锋枪', short: '冲锋枪',
-      damage: 3, fireRate: 0.085, pellets: 1, spread: 0.03, range: 52, speedMult: 1.15,
+      damage: 3, fireRate: 0.085, pellets: 1, spread: 0.03, range: 68, speedMult: 1.15, scopeFov: 56,
       color: 0x38bdf8, tracerColor: 0x7dd3fc,
-      desc: '极快射速 +15%移动速度 · 高机动抢区游走首选'
+      desc: '极快射速 +15%移动速度 · 右键精准点射'
     },
     {
       id: 'gun_rpg', name: 'RPG 火箭筒', short: '火箭筒',
-      damage: 11, fireRate: 1.35, pellets: 1, spread: 0.006, range: 75, speedMult: 0.90, explosiveRadius: 4.2,
+      damage: 11, fireRate: 1.35, pellets: 1, spread: 0.006, range: 95, speedMult: 0.90, explosiveRadius: 4.2, scopeFov: 50,
       color: 0xa855f7, tracerColor: 0xe879f9,
-      desc: '范围爆炸伤害11+击退 · 专克占领区抱团敌人'
+      desc: '范围爆炸伤害11+击退 · 右键光学瞄准'
     }
   ];
 
@@ -140,12 +140,13 @@
     const bots = (window.game && window.game.bots) || [];
     const player = window.game && window.game.player;
 
+    const effectiveSpread = (isPlayer && shooter && shooter.isRightMouseDown) ? gun.spread * 0.45 : gun.spread;
     for (let p = 0; p < gun.pellets; p++) {
       const dir = baseDir.clone();
-      if (gun.spread > 0) {
-        dir.x += (Math.random() - 0.5) * gun.spread * 2;
-        dir.y += (Math.random() - 0.5) * gun.spread * 2;
-        dir.z += (Math.random() - 0.5) * gun.spread * 2;
+      if (effectiveSpread > 0) {
+        dir.x += (Math.random() - 0.5) * effectiveSpread * 2;
+        dir.y += (Math.random() - 0.5) * effectiveSpread * 2;
+        dir.z += (Math.random() - 0.5) * effectiveSpread * 2;
         dir.normalize();
       }
 
@@ -217,7 +218,6 @@
   class GunBattleManager {
     constructor() {
       this.isModalOpen = false;
-      this.hasChosenWeapon = false;
       this.ensureModal();
     }
 
@@ -229,7 +229,7 @@
       modal.innerHTML = `
         <div style="background:#1e293b;border:3px solid #38bdf8;border-radius:14px;padding:20px;width:680px;max-width:95vw;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.8);">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:14px;">
-            <h3 style="margin:0;color:#38bdf8;">🔫 方块枪战 · 选择你的主战枪械 (选定后本局不可更换)</h3>
+            <h3 style="margin:0;color:#38bdf8;">🔫 方块枪战 · 切换主战枪械 (按 G 或 1-5 随时切换)</h3>
             <button id="gun-modal-close" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:bold;">关闭</button>
           </div>
           <div id="gun-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;"></div>
@@ -241,10 +241,6 @@
     }
 
     openModal() {
-      if (this.hasChosenWeapon) {
-        if (window.game) window.game.addChatMessage('§c[方块枪战] 武器已锁定，比赛中途不能更换武器！');
-        return;
-      }
       this.ensureModal();
       const grid = document.getElementById('gun-cards-grid');
       grid.innerHTML = '';
@@ -283,19 +279,23 @@
       const p = window.player;
       const gun = GUN_MAP[gunId] || GUN_MAP.gun_rifle;
       if (!p) return;
-      p.hotbar[0] = {
-        id: gun.id,
-        name: gun.name,
-        type: 'gun',
-        gunId: gun.id,
-        damage: gun.damage,
-        count: 1
-      };
-      p.selectedSlot = 0;
+      const existingIdx = p.hotbar.findIndex(s => s && s.type === 'gun' && (s.gunId === gun.id || s.id === gun.id));
+      if (existingIdx !== -1) {
+        p.selectedSlot = existingIdx;
+      } else {
+        p.hotbar[0] = {
+          id: gun.id,
+          name: gun.name,
+          type: 'gun',
+          gunId: gun.id,
+          damage: gun.damage,
+          count: 1
+        };
+        p.selectedSlot = 0;
+      }
       p.updateHUD();
       p.updateHeldItemVisual();
-      this.hasChosenWeapon = true;
-      if (window.game) window.game.addChatMessage(`§b已选定本局武器：§e${gun.name} §7(本局不可更换)`);
+      if (window.game) window.game.addChatMessage(`§b已切换武器：§e${gun.name}`);
     }
 
     updateZones(dt) {

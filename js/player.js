@@ -261,8 +261,7 @@ class Player {
       if (e.code === 'KeyG') {
         if (window.game && window.game.currentMode === 'gun_battle' && window.gunBattle) {
           if (window.gunBattle.isModalOpen) window.gunBattle.closeModal();
-          else if (!window.gunBattle.hasChosenWeapon) window.gunBattle.openModal();
-          else window.game.addChatMessage('§c[方块枪战] 武器已锁定，比赛中途不能更换武器！');
+          else window.gunBattle.openModal();
         }
         return;
       }
@@ -742,6 +741,9 @@ class Player {
   }
 
   handleRightClick() {
+    const held = this.hotbar[this.selectedSlot];
+    if (held && held.type === 'gun') return; // Right-click is ADS aiming for guns
+
     const origin = new THREE.Vector3(
       this.position.x,
       this.position.y + this.eyeHeight,
@@ -1925,13 +1927,27 @@ class Player {
     const moveLen = Math.hypot(moveX, moveZ);
     let moveSpeed = this.keys.sneak ? this.sneakSpeed : this.walkSpeed;
     const heldNow = this.hotbar[this.selectedSlot];
+    const isGunAiming = !!(heldNow && heldNow.type === 'gun' && this.isRightMouseDown && !this.chestIsOpen && !this.backpackIsOpen);
     if (heldNow && heldNow.type === 'gun' && window.GUN_MAP) {
       const gCfg = window.GUN_MAP[heldNow.gunId || heldNow.id];
       if (gCfg && gCfg.speedMult) moveSpeed *= gCfg.speedMult;
-      // Sniper Scope Zoom on Right-Click
-      if (gCfg && gCfg.scopeFov && this.isRightMouseDown) {
-        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, gCfg.scopeFov, dt * 14);
+      if (isGunAiming) {
+        const targetFov = (gCfg && gCfg.scopeFov) ? gCfg.scopeFov : 54;
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 14));
         this.camera.updateProjectionMatrix();
+        moveSpeed *= 0.85;
+        if (!this.isSwinging && this.handGroup) {
+          this.handGroup.position.x = THREE.MathUtils.lerp(this.handGroup.position.x, 0.08, Math.min(1, dt * 14));
+          this.handGroup.position.y = THREE.MathUtils.lerp(this.handGroup.position.y, -0.22, Math.min(1, dt * 14));
+        }
+      }
+    }
+    if (!isGunAiming && !this.isDrawingBow && Math.abs(this.camera.fov - 75) > 0.05) {
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 75, Math.min(1, dt * 14));
+      this.camera.updateProjectionMatrix();
+      if (!this.isSwinging && this.handGroup) {
+        this.handGroup.position.x = THREE.MathUtils.lerp(this.handGroup.position.x, 0.35, Math.min(1, dt * 14));
+        this.handGroup.position.y = THREE.MathUtils.lerp(this.handGroup.position.y, -0.32, Math.min(1, dt * 14));
       }
     }
     if (this.effects.speed > 0) {
