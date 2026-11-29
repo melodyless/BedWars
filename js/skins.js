@@ -496,6 +496,7 @@
             ctx.drawImage(img, 0, 0, img.width, img.height, 16, 8, 8, 8);
             ctx.drawImage(img, 0, 0, img.width, img.height, 24, 8, 8, 8);
             ctx.drawImage(img, 0, 0, img.width, img.height, 8, 0, 8, 8);
+            ctx.drawImage(img, 0, 0, img.width, img.height, 16, 0, 8, 8);
             // Torso front & back
             ctx.drawImage(img, 0, 0, img.width, img.height, 20, 20, 8, 12);
             ctx.drawImage(img, 0, 0, img.width, img.height, 32, 20, 8, 12);
@@ -606,30 +607,14 @@
         }
       });
 
-      // 1. Head (6 faces: Right, Left, Top, Bottom, Front, Back)
-      // Front is Group 4 (+Z). Back is Group 5 (-Z).
-      const headFront = document.createElement('canvas');
-      headFront.width = 8;
-      headFront.height = 8;
-      const hfCtx = headFront.getContext('2d');
-      hfCtx.imageSmoothingEnabled = false;
-      // Base Face
-      hfCtx.drawImage(skinCanvas, 8, 8, 8, 8, 0, 0, 8, 8);
-      // Composite Hat / Hair layer
-      hfCtx.drawImage(skinCanvas, 40, 8, 8, 8, 0, 0, 8, 8);
-
-      const hfTex = new THREE.CanvasTexture(headFront);
-      hfTex.magFilter = THREE.NearestFilter;
-      hfTex.minFilter = THREE.NearestFilter;
-      const headFrontMat = new THREE.MeshLambertMaterial({ map: hfTex });
-
+      // 1. Head (6 faces: Right, Left, Top, Bottom, Front, Back) with Hat/Hair overlay on all 6 faces
       const headMats = [
-        this.createBoxMaterials(skinCanvas, 0, 8, 8, 8, true),   // +X Right
-        this.createBoxMaterials(skinCanvas, 16, 8, 8, 8, true),  // -X Left
-        this.createBoxMaterials(skinCanvas, 8, 0, 8, 8),         // +Y Top
-        this.createBoxMaterials(skinCanvas, 16, 0, 8, 8),        // -Y Bottom
-        headFrontMat,                                            // +Z Front (Face)
-        this.createBoxMaterials(skinCanvas, 24, 8, 8, 8)         // -Z Back
+        this.createBoxMaterials(skinCanvas, 0, 8, 8, 8, true, 32, 8),   // +X Right
+        this.createBoxMaterials(skinCanvas, 16, 8, 8, 8, true, 48, 8),  // -X Left
+        this.createBoxMaterials(skinCanvas, 8, 0, 8, 8, false, 40, 0),  // +Y Top
+        this.createBoxMaterials(skinCanvas, 16, 0, 8, 8, false, 48, 0), // -Y Bottom
+        this.createBoxMaterials(skinCanvas, 8, 8, 8, 8, false, 40, 8),  // +Z Front (Face)
+        this.createBoxMaterials(skinCanvas, 24, 8, 8, 8, false, 56, 8)  // -Z Back
       ];
 
       // 2. Torso (20, 20, 8, 12) + Jacket overlay

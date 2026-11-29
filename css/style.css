@@ -520,8 +520,14 @@ canvas#render-canvas {
   backdrop-filter: blur(4px);
   overflow-y: auto;
   overflow-x: hidden;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 16px 12px;
   box-sizing: border-box;
+}
+#start-screen * {
+  touch-action: pan-y;
 }
 .start-box {
   background: #2b2b2b;
