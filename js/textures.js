@@ -37,11 +37,11 @@ const TextureGenerator = {
     return `rgb(${r},${g},${b})`;
   },
 
-  // Grass Top (Vanilla-style soft organic grass clumps)
+  // Grass Top (Vanilla-style rich plains green grass clumps)
   getGrassTop() {
     if (this.cache['grass_top']) return this.cache['grass_top'];
     const { canvas, ctx } = this.createCanvas();
-    const palette = ['#6ab04c', '#74bc55', '#5ea142', '#7ec65e', '#55943b'];
+    const palette = ['#4c7d2c', '#548832', '#447026', '#5c9237', '#3d6622'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
         const h = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 11) * 0.65 + this.pixelHash(x, y, 13) * 0.35;
@@ -89,12 +89,12 @@ const TextureGenerator = {
       }
     }
     const overhang = [3, 4, 3, 2, 3, 5, 4, 3, 2, 3, 4, 3, 4, 2, 3, 4];
-    const grassColors = ['#6ab04c', '#74bc55', '#5ea142', '#7ec65e'];
+    const grassColors = ['#4c7d2c', '#548832', '#447026', '#5c9237'];
     for (let x = 0; x < 16; x++) {
       const drop = overhang[x];
       for (let y = 0; y <= drop; y++) {
         const idx = Math.floor(this.pixelHash(x, y, 31) * grassColors.length);
-        ctx.fillStyle = (y === drop) ? '#4f8a36' : grassColors[idx];
+        ctx.fillStyle = (y === drop) ? '#3b6220' : grassColors[idx];
         ctx.fillRect(x, y, 1, 1);
       }
     }
