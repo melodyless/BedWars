@@ -147,7 +147,7 @@ class BedwarsGame {
     this.camera = new THREE.PerspectiveCamera(
       75,
       window.innerWidth / window.innerHeight,
-      0.1,
+      0.05,
       1000
     );
     this.scene.add(this.camera);

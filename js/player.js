@@ -123,8 +123,8 @@ class Player {
     this.handGroup.position.set(0.35, -0.32, -0.55);
     this.handGroup.rotation.set(0.1, -0.2, 0);
 
-    // Player arm
-    const armGeo = new THREE.BoxGeometry(0.14, 0.45, 0.14);
+    // Player arm (extended downward so bottom stays anchored off-screen even at high FOV)
+    const armGeo = new THREE.BoxGeometry(0.14, 0.72, 0.14);
     let armMat = new THREE.MeshLambertMaterial({
       map: TextureGenerator.getPlayerSkin()
     });
@@ -135,7 +135,7 @@ class Player {
       }
     }
     this.handMesh = new THREE.Mesh(armGeo, armMat);
-    this.handMesh.position.set(0, 0, 0);
+    this.handMesh.position.set(0, -0.14, 0);
     this.handGroup.add(this.handMesh);
 
     // Held item container
@@ -2242,13 +2242,13 @@ class Player {
         }
       } else {
         const sin = Math.sin(this.swingProgress);
-        // Multi-axis 3D dynamic slash trajectory
-        this.handGroup.rotation.x = 0.1 + sin * 0.85;
-        this.handGroup.rotation.y = -0.2 - sin * 0.45;
-        this.handGroup.rotation.z = -sin * 0.35;
-        this.handGroup.position.x = 0.35 - sin * 0.08;
-        this.handGroup.position.y = -0.32 - sin * 0.06;
-        this.handGroup.position.z = -0.55 - sin * 0.10;
+        // Multi-axis 3D dynamic slash trajectory (swing forward-down, never flipping arm bottom into view)
+        this.handGroup.rotation.x = 0.1 - sin * 0.75;
+        this.handGroup.rotation.y = -0.2 + sin * 0.35;
+        this.handGroup.rotation.z = sin * 0.25;
+        this.handGroup.position.x = 0.35 - sin * 0.10;
+        this.handGroup.position.y = -0.32 - sin * 0.05;
+        this.handGroup.position.z = -0.55 - sin * 0.12;
 
         // Animate slash arc fade in & out
         if (this.activeSlashArc && this.activeSlashArc.children) {
