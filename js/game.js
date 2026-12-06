@@ -106,21 +106,28 @@ class BedwarsGame {
 
     // Stats
     this.matchTime = 0;
+    this.matchPhase = 0;
+    this.diamondTier = 1;
+    this.emeraldTier = 1;
+    this.suddenDeathTick = 0;
     this.diamondTimer = 12;
     this.emeraldTimer = 15;
     this.kills = 0;
     this.finalKills = 0;
     this.bedsBroken = 0;
+    this.playerKillStreak = 0;
+    this.lastKillTimestamp = 0;
     this.sbTimer = 0;
     this.healPoolTimer = 0;
 
     // Team Upgrades (Purchased with Diamonds)
     this.teamUpgrades = {
-      red: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false },
-      blue: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false },
-      green: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false },
-      yellow: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false }
+      red: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false },
+      blue: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false },
+      green: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false },
+      yellow: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false }
     };
+    this.enderChest = { iron: 0, gold: 0, diamond: 0, emerald: 0 };
 
     // Touch Controls System (Minecraft Bedrock / NetEase PE Style)
     this.touchControls = (window.TouchControls) ? new window.TouchControls(this) : null;
@@ -215,12 +222,88 @@ class BedwarsGame {
     }
     const mapName = (this.mapThemes[this.selectedMap] && this.mapThemes[this.selectedMap].name) || '布吉浮岛';
     const diffMap = {
+      'easy': '新手人机',
       'normal': '普通人机',
       'hard': '高手身法人机',
       'nightmare': '职业噩梦人机'
     };
     const diffName = diffMap[this.selectedDifficulty] || '高手身法人机';
     startBtn.innerHTML = `⚡ 开始战斗 [${modeName} · ${diffName}] ⚡<div style="font-size: 13px; font-weight: normal; opacity: 0.9; margin-top: 2px;">(点击开始 / 触屏点按 / 按回车键进入游戏)</div>`;
+  }
+
+  openEnderChest() {
+    const modal = document.getElementById('enderchest-modal');
+    if (!modal) return;
+    if (document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
+    this.renderEnderChest();
+    modal.style.display = 'flex';
+  }
+
+  closeEnderChest() {
+    const modal = document.getElementById('enderchest-modal');
+    if (modal) modal.style.display = 'none';
+    const canvas = document.getElementById('render-canvas');
+    if (canvas) {
+      try {
+        const p = canvas.requestPointerLock();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  enderChestTransfer(res, direction, amount) {
+    if (!this.player) return;
+    const pRes = this.player.resources;
+    const ec = this.enderChest;
+    if (direction === 'deposit') {
+      const avail = pRes[res] || 0;
+      const move = amount === 'all' ? avail : Math.min(avail, amount);
+      if (move <= 0) return;
+      pRes[res] -= move;
+      ec[res] = (ec[res] || 0) + move;
+    } else {
+      const avail = ec[res] || 0;
+      const move = amount === 'all' ? avail : Math.min(avail, amount);
+      if (move <= 0) return;
+      ec[res] -= move;
+      pRes[res] = (pRes[res] || 0) + move;
+    }
+    if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+      window.soundManager.playDing(920);
+    }
+    this.player.updateHUD();
+    this.renderEnderChest();
+  }
+
+  renderEnderChest() {
+    const body = document.getElementById('enderchest-body');
+    if (!body || !this.player) return;
+    const labels = [
+      { key: 'iron', name: '⚙️ 铁锭', color: '#e2e8f0' },
+      { key: 'gold', name: '🪙 金锭', color: '#fde047' },
+      { key: 'diamond', name: '💎 钻石', color: '#67e8f9' },
+      { key: 'emerald', name: '🟢 绿宝石', color: '#4ade80' }
+    ];
+    body.innerHTML = labels.map(r => {
+      const bag = this.player.resources[r.key] || 0;
+      const box = this.enderChest[r.key] || 0;
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(30,41,59,0.85);padding:10px 12px;border-radius:8px;margin-bottom:8px;">
+          <div>
+            <span style="color:${r.color};font-weight:bold;">${r.name}</span>
+            <div style="font-size:12px;color:#94a3b8;">背包: <b style="color:#fff;">${bag}</b> | 末影箱: <b style="color:#c084fc;">${box}</b></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button onclick="window.game.enderChestTransfer('${r.key}','deposit',1)" style="background:#1d4ed8;color:#fff;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">存1</button>
+            <button onclick="window.game.enderChestTransfer('${r.key}','deposit','all')" style="background:#1e40af;color:#fff;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">全存</button>
+            <button onclick="window.game.enderChestTransfer('${r.key}','withdraw',1)" style="background:#7e22ce;color:#fff;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">取1</button>
+            <button onclick="window.game.enderChestTransfer('${r.key}','withdraw','all')" style="background:#6b21a8;color:#fff;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">全取</button>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   returnToMainMenu() {
@@ -347,6 +430,10 @@ class BedwarsGame {
 
     this.survivalDuelStarted = false;
     this.survivalDuelTimer = 300; // 5 minutes survival before 4-team duel
+    this.matchPhase = 0;
+    this.diamondTier = 1;
+    this.emeraldTier = 1;
+    this.suddenDeathTick = 0;
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
@@ -361,7 +448,12 @@ class BedwarsGame {
     }
     if (!isPvp && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.shopManager.initVillagerNPCs(mode);
+      if (this.world) {
+        this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
+      }
     }
+    this.enderChest = { iron: 0, gold: 0, diamond: 0, emerald: 0 };
+    this.teamUpgrades.red = { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false };
     window.shopManager = this.shopManager;
 
     const resDisplay = document.getElementById('resources-display');
@@ -1141,6 +1233,81 @@ class BedwarsGame {
     }
   }
 
+  updateBedwarsPhases(dt) {
+    const t = this.matchTime;
+    const setSpawnerInterval = (type, newInterval) => {
+      if (!this.generatorManager || !this.generatorManager.spawners) return;
+      for (const s of this.generatorManager.spawners) {
+        if (s.type === type) {
+          s.interval = newInterval;
+        }
+      }
+    };
+
+    if (this.matchPhase === 0 && t >= 180) {
+      this.matchPhase = 1;
+      this.diamondTier = 2;
+      setSpawnerInterval('diamond', 8.0);
+      this.addChatMessage('§b★ [阶段推进] 钻石生成点已升级至 II 级（8秒/个）！');
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(980);
+    } else if (this.matchPhase === 1 && t >= 360) {
+      this.matchPhase = 2;
+      this.emeraldTier = 2;
+      setSpawnerInterval('emerald', 10.0);
+      this.addChatMessage('§a★ [阶段推进] 绿宝石生成点已升级至 II 级（10秒/个）！');
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1040);
+    } else if (this.matchPhase === 2 && t >= 540) {
+      this.matchPhase = 3;
+      this.diamondTier = 3;
+      setSpawnerInterval('diamond', 5.0);
+      this.addChatMessage('§b★ [阶段推进] 钻石生成点已升级至 III 级（5秒/个）！');
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1120);
+    } else if (this.matchPhase === 3 && t >= 720) {
+      this.matchPhase = 4;
+      this.emeraldTier = 3;
+      setSpawnerInterval('emerald', 6.0);
+      this.addChatMessage('§a★ [阶段推进] 绿宝石生成点已升级至 III 级（6秒/个）！');
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1200);
+    } else if (this.matchPhase === 4 && t >= 900) {
+      this.matchPhase = 5;
+      this.showBigBanner('§c☠ 全员床铺自毁！', '所有剩余床铺已摧毁，最后决战开始！');
+      this.addChatMessage('§c★ [阶段推进] 15分钟已到！所有剩余队伍的床已自动摧毁！');
+      if (window.soundManager && typeof window.soundManager.playWitherRoar === 'function') {
+        window.soundManager.playWitherRoar();
+      }
+      if (this.world && this.world.bedStatus) {
+        for (const teamKey of this.teams) {
+          if (this.world.bedStatus[teamKey]) {
+            this.world.destroyBed(teamKey);
+          }
+        }
+      }
+    } else if (this.matchPhase === 5 && t >= 1080) {
+      this.matchPhase = 6;
+      this.showBigBanner('§4⚡ 绝杀时刻 (Sudden Death)', '全员将持续受到虚空雷击压力，速战速决！');
+      this.addChatMessage('§4★ [绝杀时刻] 18分钟已到！每10秒全员将受到绝杀雷击伤害！');
+      if (window.soundManager && typeof window.soundManager.playWitherRoar === 'function') {
+        window.soundManager.playWitherRoar();
+      }
+    }
+
+    if (this.matchPhase >= 6) {
+      this.suddenDeathTick += dt;
+      if (this.suddenDeathTick >= 10.0) {
+        this.suddenDeathTick = 0;
+        if (this.player && !this.player.isDead) {
+          this.player.takeDamage(2, null);
+          this.addChatMessage('§c⚡ [绝杀雷击] 你受到了 2 点绝杀伤害！');
+        }
+        for (const b of this.bots) {
+          if (b && !b.isDead) {
+            b.takeDamage(2, null, '绝杀雷击');
+          }
+        }
+      }
+    }
+  }
+
   startSurvivalDuelPhase() {
     if (this.survivalDuelStarted) return;
     this.survivalDuelStarted = true;
@@ -1250,6 +1417,18 @@ class BedwarsGame {
     // Check if player or player's teammate caused the kill
     this.finalKills++;
     this.kills++;
+    if (killer && (killer.includes('玩家') || killer === '你')) {
+      const now = performance.now();
+      if (now - (this.lastKillTimestamp || 0) <= 15000) {
+        this.playerKillStreak = (this.playerKillStreak || 0) + 1;
+      } else {
+        this.playerKillStreak = 1;
+      }
+      this.lastKillTimestamp = now;
+      if (this.playerKillStreak === 2) this.addChatMessage('§6★ [连杀] 双杀 (Double Kill)！');
+      else if (this.playerKillStreak === 3) this.addChatMessage('§6★ [连杀] 三杀 (Triple Kill)！势不可挡！');
+      else if (this.playerKillStreak >= 4) this.addChatMessage(`§c★ [连杀] ${this.playerKillStreak} 连杀！主宰战场！`);
+    }
 
     // Count remaining alive members in this team
     let aliveCount = 0;
@@ -1359,6 +1538,13 @@ class BedwarsGame {
   victory() {
     this.isGameRunning = false;
     window.soundManager.playVictory();
+    if (window.BedwarsStats && typeof window.BedwarsStats.recordMatch === 'function') {
+      window.BedwarsStats.recordMatch(true, {
+        kills: this.kills || 0,
+        finalKills: this.finalKills || 0,
+        bedsBroken: this.bedsBroken || 0
+      });
+    }
 
     if (this.currentMode === 'gun_battle') {
       this.showBigBanner('§6★ 方块枪战 · 红队胜利！ ★', '红队率先占领全部 A B C D E 五个据点！');
@@ -1444,6 +1630,13 @@ class BedwarsGame {
 
   defeat() {
     this.isGameRunning = false;
+    if (window.BedwarsStats && typeof window.BedwarsStats.recordMatch === 'function') {
+      window.BedwarsStats.recordMatch(false, {
+        kills: this.kills || 0,
+        finalKills: this.finalKills || 0,
+        bedsBroken: this.bedsBroken || 0
+      });
+    }
 
     if (this.currentMode === 'gun_battle') {
       this.showBigBanner('§c方块枪战 · 蓝队胜利！', '蓝队率先占领了全部 A B C D E 五个据点！');
@@ -1749,6 +1942,42 @@ class BedwarsGame {
         `;
       }
 
+      // Bedwars Match Phase Countdown Display (All phases shown simultaneously)
+      if (this.currentMode === '2teams' || this.currentMode === '4teams') {
+        const phases = [
+          { time: 180, label: '💎 钻石 II 级', doneText: '已升级' },
+          { time: 360, label: '🟢 绿宝石 II 级', doneText: '已升级' },
+          { time: 540, label: '💎 钻石 III 级', doneText: '已升级' },
+          { time: 720, label: '🟢 绿宝石 III 级', doneText: '已升级' },
+          { time: 900, label: '🛏️ 全员床自毁', doneText: '已摧毁' },
+          { time: 1080, label: '⚡ 绝杀时刻', doneText: '进行中' }
+        ];
+        html += `<div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(251, 191, 36, 0.35); display: flex; flex-direction: column; gap: 2px;">`;
+        phases.forEach((p, idx) => {
+          const isDone = this.matchTime >= p.time;
+          const isNext = !isDone && (idx === (this.matchPhase || 0));
+          if (isDone) {
+            html += `
+              <div style="font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; gap: 8px;">
+                <span>${p.label}:</span>
+                <span style="color:#4ade80; font-weight:bold;">✔ ${p.doneText}</span>
+              </div>
+            `;
+          } else {
+            const rem = Math.max(0, Math.ceil(p.time - this.matchTime));
+            const m = Math.floor(rem / 60);
+            const s = String(rem % 60).padStart(2, '0');
+            html += `
+              <div style="font-size: 11px; color: ${isNext ? '#fbbf24' : '#cbd5e1'}; display: flex; justify-content: space-between; gap: 8px;">
+                <span>${p.label}:</span>
+                <span style="color:${isNext ? '#fef08a' : '#fff'}; font-weight:bold;">${m}:${s}</span>
+              </div>
+            `;
+          }
+        });
+        html += `</div>`;
+      }
+
       // End Map Boss Countdown / Live Status Display
       if (this.currentMap === 'end') {
         let bossStatusHtml = '';
@@ -1799,6 +2028,10 @@ class BedwarsGame {
 
       if (this.isGameRunning) {
         this.matchTime += dt;
+
+        if (this.currentMode === '2teams' || this.currentMode === '4teams') {
+          this.updateBedwarsPhases(dt);
+        }
 
         // Survival War 5-minute (300s) Survival -> 4-Team Duel Arena Transition
         if (this.currentMode === 'survival_war' && !this.survivalDuelStarted) {
@@ -1857,18 +2090,32 @@ class BedwarsGame {
           }
         }
 
-        // Team Alarm Trap Upgrade (Detects and slows enemies approaching Red Bed)
-        if (this.teamUpgrades.red.trap && this.bots) {
+        // Team Alarm / Mining Fatigue / Counter Traps (Detects enemies approaching Red Bed)
+        if (this.bots && (this.teamUpgrades.red.trap || this.teamUpgrades.red.miningFatigue || this.teamUpgrades.red.counterTrap)) {
           for (const b of this.bots) {
             if (b.team !== 'red' && !b.isDead) {
               const dBed = Math.hypot(b.position.x - 0, b.position.z - 40);
               if (dBed < 9.0) {
-                this.teamUpgrades.red.trap = false;
-                b.velocity.multiplyScalar(0.3);
-                if (window.soundManager && typeof window.soundManager.playDing === 'function') {
-                  window.soundManager.playDing();
+                if (this.teamUpgrades.red.trap) {
+                  this.teamUpgrades.red.trap = false;
+                  b.velocity.multiplyScalar(0.3);
+                  if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing();
+                  this.addChatMessage('§c[警戒陷阱] 警告：敌方正在逼近红队的床！目标已受到减速！');
                 }
-                this.addChatMessage('§c[警戒陷阱] 警告：敌方正在逼近红队的床！目标已受到减速！');
+                if (this.teamUpgrades.red.miningFatigue) {
+                  this.teamUpgrades.red.miningFatigue = false;
+                  b.miningFatigueTimer = 10.0;
+                  if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing();
+                  this.addChatMessage('§9[挖掘疲劳陷阱] 敌方已中招！10 秒内拆床与挖方块速度大幅降低！');
+                }
+                if (this.teamUpgrades.red.counterTrap) {
+                  this.teamUpgrades.red.counterTrap = false;
+                  if (this.player && !this.player.isDead) {
+                    this.player.effects.speed = Math.max(this.player.effects.speed || 0, 10);
+                  }
+                  if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1100);
+                  this.addChatMessage('§a[反击陷阱] 敌方进家触发反击！你已获得 10 秒迅捷加速！');
+                }
                 break;
               }
             }

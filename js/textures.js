@@ -18,15 +18,35 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Grass Top
+  // Deterministic 2D hash for crisp, authentic Minecraft pixel patterns
+  pixelHash(x, y, seed = 1) {
+    let n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+    return n - Math.floor(n);
+  },
+
+  blendHex(hexA, hexB, t) {
+    const parse = h => {
+      const c = h.replace('#', '');
+      return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+    };
+    const [r1, g1, b1] = parse(hexA);
+    const [r2, g2, b2] = parse(hexB);
+    const r = Math.round(r1 + (r2 - r1) * t);
+    const g = Math.round(g1 + (g2 - g1) * t);
+    const b = Math.round(b1 + (b2 - b1) * t);
+    return `rgb(${r},${g},${b})`;
+  },
+
+  // Grass Top (Vanilla-style soft organic grass clumps)
   getGrassTop() {
     if (this.cache['grass_top']) return this.cache['grass_top'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#5ca734', '#559c2f', '#64b439', '#4c8e27'];
+    const palette = ['#6ab04c', '#74bc55', '#5ea142', '#7ec65e', '#55943b'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        const c = colors[Math.floor(Math.random() * colors.length)];
-        ctx.fillStyle = c;
+        const h = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 11) * 0.65 + this.pixelHash(x, y, 13) * 0.35;
+        const idx = Math.min(palette.length - 1, Math.floor(h * palette.length));
+        ctx.fillStyle = palette[idx];
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -35,15 +55,17 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Dirt
+  // Dirt (Vanilla warm brown with subtle pebble specks)
   getDirt() {
     if (this.cache['dirt']) return this.cache['dirt'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#866043', '#795438', '#68482f', '#573d28'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        const c = colors[Math.floor(Math.random() * colors.length)];
-        ctx.fillStyle = c;
+        const h = this.pixelHash(x, y, 21);
+        if (h < 0.14) ctx.fillStyle = '#593d29';
+        else if (h < 0.32) ctx.fillStyle = '#735036';
+        else if (h < 0.85) ctx.fillStyle = '#866043';
+        else ctx.fillStyle = '#966c4a';
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -52,24 +74,27 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Grass Side (Dirt with green overhang)
+  // Grass Side (Vanilla dirt + green overhang with stepped blades & shadow lip)
   getGrassSide() {
     if (this.cache['grass_side']) return this.cache['grass_side'];
     const { canvas, ctx } = this.createCanvas();
-    const dirtColors = ['#866043', '#795438', '#68482f'];
-    const grassColors = ['#5ca734', '#559c2f', '#64b439'];
-
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = dirtColors[Math.floor(Math.random() * dirtColors.length)];
+        const h = this.pixelHash(x, y, 21);
+        if (h < 0.14) ctx.fillStyle = '#593d29';
+        else if (h < 0.32) ctx.fillStyle = '#735036';
+        else if (h < 0.85) ctx.fillStyle = '#866043';
+        else ctx.fillStyle = '#966c4a';
         ctx.fillRect(x, y, 1, 1);
       }
     }
-    // Grass overhang on top 3-5 pixels
+    const overhang = [3, 4, 3, 2, 3, 5, 4, 3, 2, 3, 4, 3, 4, 2, 3, 4];
+    const grassColors = ['#6ab04c', '#74bc55', '#5ea142', '#7ec65e'];
     for (let x = 0; x < 16; x++) {
-      const drop = Math.floor(Math.random() * 3) + 2;
+      const drop = overhang[x];
       for (let y = 0; y <= drop; y++) {
-        ctx.fillStyle = grassColors[Math.floor(Math.random() * grassColors.length)];
+        const idx = Math.floor(this.pixelHash(x, y, 31) * grassColors.length);
+        ctx.fillStyle = (y === drop) ? '#4f8a36' : grassColors[idx];
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -78,14 +103,17 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Stone
+  // Stone (Vanilla horizontal rock strata bands)
   getStone() {
     if (this.cache['stone']) return this.cache['stone'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#7c7c7c', '#6d6d6d', '#8c8c8c', '#5e5e5e'];
-    for (let x = 0; x < 16; x++) {
-      for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+    const palette = ['#747474', '#7d7d7d', '#868686', '#6b6b6b', '#8f8f8f'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        // Horizontal streak bias
+        const band = this.pixelHash(Math.floor(x / 3), y, 41) * 0.7 + this.pixelHash(x, y, 43) * 0.3;
+        const idx = Math.min(palette.length - 1, Math.floor(band * palette.length));
+        ctx.fillStyle = palette[idx];
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -94,42 +122,57 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Oak Planks
+  // Oak Planks (4 horizontal beveled planks with staggered joints & wood grain)
   getOakPlanks() {
     if (this.cache['oak_planks']) return this.cache['oak_planks'];
     const { canvas, ctx } = this.createCanvas();
-    const woodColors = ['#b8945f', '#a98451', '#9a7543', '#c6a26d'];
-    for (let x = 0; x < 16; x++) {
-      for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = woodColors[Math.floor(Math.random() * woodColors.length)];
-        ctx.fillRect(x, y, 1, 1);
+    const joints = [7, 13, 4, 10];
+    for (let plank = 0; plank < 4; plank++) {
+      const y0 = plank * 4;
+      for (let x = 0; x < 16; x++) {
+        const grain = this.pixelHash(Math.floor(x / 2), plank, 51);
+        // Row 0: top highlight, Row 1-2: midtone, Row 3: dark bottom bevel
+        ctx.fillStyle = grain > 0.5 ? '#c29d62' : '#b89258';
+        ctx.fillRect(x, y0, 1, 1);
+        ctx.fillStyle = grain > 0.5 ? '#ad874e' : '#a17c45';
+        ctx.fillRect(x, y0 + 1, 1, 2);
+        ctx.fillStyle = '#7c5d32';
+        ctx.fillRect(x, y0 + 3, 1, 1);
       }
+      // Vertical joint seam
+      const jx = joints[plank];
+      ctx.fillStyle = '#6e5129';
+      ctx.fillRect(jx, y0, 1, 4);
+      ctx.fillStyle = '#c8a56c';
+      ctx.fillRect((jx + 1) % 16, y0 + 1, 1, 2);
     }
-    // Horizontal grooves every 4 pixels
-    ctx.fillStyle = '#5c4627';
-    [0, 4, 8, 12].forEach(y => {
-      ctx.fillRect(0, y, 16, 1);
-    });
-    // Vertical seams
-    ctx.fillRect(7, 1, 1, 3);
-    ctx.fillRect(12, 5, 1, 3);
-    ctx.fillRect(4, 9, 1, 3);
-    ctx.fillRect(11, 13, 1, 3);
-
     const tex = this.toThreeTexture(canvas);
     this.cache['oak_planks'] = tex;
     return tex;
   },
 
-  // Wool (Colored)
+  // Wool (Soft vanilla woven fabric without harsh dark checkerboard)
   getWool(baseColorHex, darkColorHex) {
     const key = `wool_${baseColorHex}`;
     if (this.cache[key]) return this.cache[key];
     const { canvas, ctx } = this.createCanvas();
-    for (let x = 0; x < 16; x++) {
-      for (let y = 0; y < 16; y++) {
-        const isDark = (x + y) % 2 === 0 || Math.random() < 0.25;
-        ctx.fillStyle = isDark ? darkColorHex : baseColorHex;
+    const lightShade = this.blendHex(baseColorHex, '#ffffff', 0.10);
+    const midShade = baseColorHex;
+    const softDark = this.blendHex(baseColorHex, darkColorHex, 0.24);
+    const weaveDark = this.blendHex(baseColorHex, darkColorHex, 0.36);
+
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = this.pixelHash(Math.floor(x / 2), y, 61) * 0.55 + this.pixelHash(x, y, 67) * 0.45;
+        if ((x + y * 2) % 4 === 0 && h < 0.45) {
+          ctx.fillStyle = weaveDark;
+        } else if (h < 0.35) {
+          ctx.fillStyle = softDark;
+        } else if (h > 0.78) {
+          ctx.fillStyle = lightShade;
+        } else {
+          ctx.fillStyle = midShade;
+        }
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -138,14 +181,19 @@ const TextureGenerator = {
     return tex;
   },
 
-  // End Stone
+  // End Stone (Vanilla pale yellow-cream with rounded crater clusters)
   getEndStone() {
     if (this.cache['end_stone']) return this.cache['end_stone'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#dfdf9e', '#dedeb4', '#cfcfa0', '#bebe8b'];
+    ctx.fillStyle = '#e0e3a0';
+    ctx.fillRect(0, 0, 16, 16);
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+        const patch = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 71);
+        if (patch < 0.22) ctx.fillStyle = '#b9bd7d';
+        else if (patch < 0.48) ctx.fillStyle = '#cfd292';
+        else if (patch > 0.84) ctx.fillStyle = '#eceeb4';
+        else ctx.fillStyle = '#e0e3a0';
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -154,19 +202,72 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Obsidian
+  // Obsidian (Vanilla deep black-purple crystalline facets)
   getObsidian() {
     if (this.cache['obsidian']) return this.cache['obsidian'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#1a1027', '#100c1e', '#2c1842', '#3b2059', '#150f22'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+        // Diagonal crystalline bias
+        const diag = Math.floor((x + y) / 2);
+        const h = this.pixelHash(diag, Math.floor((x - y + 16) / 3), 81) * 0.7 + this.pixelHash(x, y, 83) * 0.3;
+        if (h < 0.38) ctx.fillStyle = '#0f0a18';
+        else if (h < 0.65) ctx.fillStyle = '#1b112d';
+        else if (h < 0.85) ctx.fillStyle = '#2b1949';
+        else ctx.fillStyle = '#3d2468';
         ctx.fillRect(x, y, 1, 1);
       }
     }
     const tex = this.toThreeTexture(canvas);
     this.cache['obsidian'] = tex;
+    return tex;
+  },
+
+  // Blast-Proof Glass (Cyan-framed transparent glass with diagonal glint)
+  getBlastGlass() {
+    if (this.cache['blast_glass']) return this.cache['blast_glass'];
+    const { canvas, ctx } = this.createCanvas();
+    ctx.fillStyle = '#99f6e4';
+    ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = '#0e7490';
+    ctx.fillRect(0, 0, 16, 1);
+    ctx.fillRect(0, 15, 16, 1);
+    ctx.fillRect(0, 0, 1, 16);
+    ctx.fillRect(15, 0, 1, 16);
+    ctx.fillStyle = '#cffafe';
+    ctx.fillRect(2, 2, 12, 12);
+    // White diagonal reflection streaks
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(3, 5, 1, 1);
+    ctx.fillRect(4, 4, 1, 1);
+    ctx.fillRect(5, 3, 1, 1);
+    ctx.fillRect(10, 12, 1, 1);
+    ctx.fillRect(11, 11, 1, 1);
+    ctx.fillRect(12, 10, 1, 1);
+    const tex = this.toThreeTexture(canvas);
+    this.cache['blast_glass'] = tex;
+    return tex;
+  },
+
+  // Ender Chest (Dark obsidian frame + teal Ender core + golden latch)
+  getEnderChest() {
+    if (this.cache['ender_chest']) return this.cache['ender_chest'];
+    const { canvas, ctx } = this.createCanvas();
+    ctx.fillStyle = '#14101f';
+    ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = '#0f3942';
+    ctx.fillRect(2, 2, 12, 12);
+    ctx.fillStyle = '#185a66';
+    ctx.fillRect(3, 3, 10, 10);
+    // Lid seam & golden latch
+    ctx.fillStyle = '#09070f';
+    ctx.fillRect(0, 5, 16, 1);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(7, 4, 2, 3);
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(7, 9, 2, 2);
+    const tex = this.toThreeTexture(canvas);
+    this.cache['ender_chest'] = tex;
     return tex;
   },
 
@@ -737,6 +838,40 @@ const TextureGenerator = {
         ctx.textAlign = 'center';
         ctx.fillText('!', 16, 22);
         break;
+      case 'upgrade_mining_fatigue':
+        ctx.fillStyle = '#5c6bc0';
+        ctx.beginPath();
+        ctx.arc(16, 16, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⛏', 16, 21);
+        break;
+      case 'upgrade_counter_trap':
+        ctx.fillStyle = '#00897b';
+        ctx.beginPath();
+        ctx.arc(16, 16, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡', 16, 21);
+        break;
+      case 'blast_glass':
+        ctx.fillStyle = 'rgba(165, 243, 252, 0.45)';
+        ctx.fillRect(3, 3, 26, 26);
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(3, 3, 26, 26);
+        ctx.strokeStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(8, 12);
+        ctx.lineTo(13, 7);
+        ctx.moveTo(18, 24);
+        ctx.lineTo(24, 18);
+        ctx.stroke();
+        break;
       case 'ender_pearl':
         this.drawPixelEnderPearl(ctx);
         break;
@@ -748,6 +883,51 @@ const TextureGenerator = {
         ctx.fillStyle = '#000000';
         ctx.font = '8px monospace';
         ctx.fillText('TNT', 7, 18);
+        break;
+      case 'bridge_egg':
+        ctx.fillStyle = '#f4e8c1';
+        ctx.beginPath();
+        ctx.ellipse(16, 17, 8, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e53935';
+        ctx.fillRect(10, 14, 12, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(12, 10, 3, 3);
+        break;
+      case 'tracker':
+        ctx.fillStyle = '#546e7a';
+        ctx.beginPath();
+        ctx.arc(16, 16, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#cfd8dc';
+        ctx.beginPath();
+        ctx.arc(16, 16, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e53935';
+        ctx.beginPath();
+        ctx.moveTo(16, 8);
+        ctx.lineTo(19, 16);
+        ctx.lineTo(13, 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#37474f';
+        ctx.beginPath();
+        ctx.moveTo(16, 24);
+        ctx.lineTo(19, 16);
+        ctx.lineTo(13, 16);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      case 'guardian_egg':
+        ctx.fillStyle = '#90a4ae';
+        ctx.beginPath();
+        ctx.ellipse(16, 17, 9, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4caf50';
+        ctx.fillRect(11, 12, 4, 4);
+        ctx.fillRect(17, 16, 4, 4);
+        ctx.fillStyle = '#e53935';
+        ctx.fillRect(14, 9, 4, 3);
         break;
       case 'iron':
         this.drawPixelIngot(ctx, false);

@@ -25,7 +25,10 @@ class SoundManager {
 
       // Master Gain for pleasant comfortable volume
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(0.65, this.ctx.currentTime);
+      const savedVol = (window.BedwarsSettings && window.BedwarsSettings.data)
+        ? (window.BedwarsSettings.data.muted ? 0 : window.BedwarsSettings.data.volume)
+        : 0.65;
+      this.masterGain.gain.setValueAtTime(savedVol, this.ctx.currentTime);
 
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);

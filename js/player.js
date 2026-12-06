@@ -218,6 +218,33 @@ class Player {
         window.WeaponModelBuilder.createEnderPearl() :
         new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshLambertMaterial({ color: 0x145a43 }));
       this.itemHolder.add(pearl);
+    } else if (currentItem.id === 'tnt') {
+      const tntMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.22, 0.22),
+        new THREE.MeshLambertMaterial({ color: 0xd32f2f })
+      );
+      this.itemHolder.add(tntMesh);
+    } else if (currentItem.id === 'bridge_egg') {
+      const eggMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshLambertMaterial({ color: 0xf4e8c1 })
+      );
+      eggMesh.scale.set(0.85, 1.2, 0.85);
+      this.itemHolder.add(eggMesh);
+    } else if (currentItem.id === 'tracker') {
+      const compassMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.12, 0.04, 16),
+        new THREE.MeshLambertMaterial({ color: 0x78909c })
+      );
+      compassMesh.rotation.x = Math.PI / 3;
+      this.itemHolder.add(compassMesh);
+    } else if (currentItem.id === 'guardian_egg') {
+      const gEggMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 10, 10),
+        new THREE.MeshLambertMaterial({ color: 0x90a4ae })
+      );
+      gEggMesh.scale.set(0.9, 1.2, 0.9);
+      this.itemHolder.add(gEggMesh);
     } else if (currentItem.type === 'bow') {
       const bow = window.WeaponModelBuilder ?
         window.WeaponModelBuilder.createBow(currentItem.bowType || 'normal', {
@@ -389,7 +416,8 @@ class Player {
 
       if (Math.abs(dx) > 120 || Math.abs(dy) > 120) return; // Ignore window focus warp jumps
 
-      const sensitivity = 0.0022;
+      const sensMult = (window.BedwarsSettings && window.BedwarsSettings.data) ? window.BedwarsSettings.data.mouseSensitivity : 1.0;
+      const sensitivity = 0.0022 * sensMult;
       this.yaw -= dx * sensitivity;
       this.pitch -= dy * sensitivity;
 
@@ -779,6 +807,12 @@ class Player {
         if (window.survivalUI) window.survivalUI.openFurnace(chestRay.block.x, chestRay.block.y, chestRay.block.z);
         return;
       }
+      if (chestRay.block.type === 'ENDER_CHEST') {
+        if (window.game && typeof window.game.openEnderChest === 'function') {
+          window.game.openEnderChest();
+        }
+        return;
+      }
     }
     if (!chestRay.hit || chestRay.block.type !== 'CHEST') {
       if (this.world.chests) {
@@ -811,6 +845,10 @@ class Player {
     const isFireball = currentItem.id === 'fireball';
     const isEnderPearl = currentItem.id === 'ender_pearl';
     const isWindCharge = currentItem.id === 'wind_charge' || currentItem.projectileType === 'wind_charge';
+    const isTNT = currentItem.id === 'tnt';
+    const isBridgeEgg = currentItem.id === 'bridge_egg';
+    const isTracker = currentItem.id === 'tracker';
+    const isGuardianEgg = currentItem.id === 'guardian_egg';
 
     if (isPotion) {
       this.drinkPotion(currentItem, 'hotbar', this.selectedSlot);
@@ -849,6 +887,21 @@ class Player {
     } else if (isWindCharge) {
       this.consumeHeldItem();
       this.shootWindCharge(origin, dir);
+      return;
+    } else if (isTNT) {
+      this.consumeHeldItem();
+      this.placeTNT(origin, dir);
+      return;
+    } else if (isBridgeEgg) {
+      this.consumeHeldItem();
+      this.throwBridgeEgg(origin, dir);
+      return;
+    } else if (isTracker) {
+      this.useTracker();
+      return;
+    } else if (isGuardianEgg) {
+      this.consumeHeldItem();
+      this.spawnGuardian(origin, dir);
       return;
     }
 
@@ -1015,6 +1068,279 @@ class Player {
       requestAnimationFrame(animateFireball);
     };
     requestAnimationFrame(animateFireball);
+  }
+
+  placeTNT(origin, dir) {
+    const ray = this.world.raycast(origin, dir, 5.0);
+    const pos = ray.hit && ray.placePos
+      ? new THREE.Vector3(ray.placePos.x, ray.placePos.y, ray.placePos.z)
+      : new THREE.Vector3(
+          Math.round(this.position.x + dir.x * 1.5),
+          Math.round(this.position.y + 0.5),
+          Math.round(this.position.z + dir.z * 1.5)
+        );
+
+    const tntMat = new THREE.MeshLambertMaterial({ color: 0xd32f2f });
+    const tntMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), tntMat);
+    tntMesh.position.copy(pos);
+    this.scene.add(tntMesh);
+
+    if (window.soundManager && typeof window.soundManager.playPlace === 'function') {
+      window.soundManager.playPlace();
+    }
+    if (window.game) window.game.addChatMessage('§c[TNT] 已点燃！3秒后引爆！');
+
+    const startTime = performance.now();
+    const fuseMs = 3000;
+
+    const tickTNT = () => {
+      if (!window.game || !window.game.isGameRunning) {
+        this.scene.remove(tntMesh);
+        return;
+      }
+      const elapsed = performance.now() - startTime;
+      const blink = Math.floor(elapsed / 180) % 2 === 0;
+      tntMat.color.setHex(blink ? 0xffffff : 0xd32f2f);
+      const pulse = 0.92 + Math.sin(elapsed * 0.025) * 0.06;
+      tntMesh.scale.set(pulse, pulse, pulse);
+
+      if (elapsed >= fuseMs) {
+        this.scene.remove(tntMesh);
+        if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
+          window.soundManager.playExplosion();
+        }
+        if (window.WeaponModelBuilder && typeof window.WeaponModelBuilder.spawnHitSparks === 'function') {
+          window.WeaponModelBuilder.spawnHitSparks(this.world, pos, 0xff5722);
+        }
+        if (this.world && typeof this.world.spawnCritParticles === 'function') {
+          this.world.spawnCritParticles(pos);
+        }
+
+        const cx = Math.round(pos.x);
+        const cy = Math.round(pos.y);
+        const cz = Math.round(pos.z);
+        let brokenCount = 0;
+        for (let ox = -3; ox <= 3; ox++) {
+          for (let oy = -3; oy <= 3; oy++) {
+            for (let oz = -3; oz <= 3; oz++) {
+              if (ox * ox + oy * oy + oz * oz > 12) continue;
+              const tb = this.world.getBlock(cx + ox, cy + oy, cz + oz);
+              if (tb && tb.canBreak && tb.type !== 'OBSIDIAN' && tb.type !== 'BLAST_GLASS' && !(tb.type && tb.type.includes('BED'))) {
+                this.world.removeBlock(cx + ox, cy + oy, cz + oz);
+                brokenCount++;
+              }
+            }
+          }
+        }
+        if (brokenCount > 0 && window.BedwarsStats && typeof window.BedwarsStats.recordTntBreak === 'function') {
+          window.BedwarsStats.recordTntBreak(brokenCount);
+        }
+
+        // Explosion damage & knockback to enemy bots
+        const botList = (window.game && window.game.bots) ? window.game.bots : [];
+        for (const b of botList) {
+          if (!b || b.isDead || b.team === 'red') continue;
+          const dist = b.position.distanceTo(pos);
+          if (dist < 4.5) {
+            const kb = new THREE.Vector3().subVectors(b.position, pos).normalize();
+            const dmg = Math.max(3, Math.round(14 * (1 - dist / 4.5)));
+            b.takeDamage(dmg, kb, '玩家的TNT');
+          }
+        }
+        return;
+      }
+      requestAnimationFrame(tickTNT);
+    };
+    requestAnimationFrame(tickTNT);
+  }
+
+  throwBridgeEgg(origin, dir) {
+    if (window.soundManager && typeof window.soundManager.playSwing === 'function') {
+      window.soundManager.playSwing();
+    }
+    const eggMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.MeshLambertMaterial({ color: 0xf4e8c1 })
+    );
+    eggMesh.scale.set(0.85, 1.2, 0.85);
+    eggMesh.position.copy(origin).addScaledVector(dir, 0.6);
+    this.scene.add(eggMesh);
+
+    const velocity = dir.clone().multiplyScalar(18.0);
+    velocity.y += 1.2;
+    const gravity = 8.5;
+    let lifetime = 0;
+    let placedCount = 0;
+    const placedKeys = new Set();
+
+    const tickEgg = () => {
+      if (!window.game || !window.game.isGameRunning) {
+        this.scene.remove(eggMesh);
+        return;
+      }
+      const dt = 0.016;
+      lifetime += dt;
+      velocity.y -= gravity * dt;
+      eggMesh.position.addScaledVector(velocity, dt);
+
+      const bx = Math.round(eggMesh.position.x);
+      const by = Math.round(eggMesh.position.y - 1.2);
+      const bz = Math.round(eggMesh.position.z);
+
+      // Place wool trail under flight path (skip player's immediate position)
+      if (lifetime > 0.14 && placedCount < 28) {
+        for (let ox = 0; ox <= 1; ox++) {
+          const px = bx;
+          const pz = bz;
+          const key = `${px},${by},${pz}`;
+          if (!placedKeys.has(key) && !this.world.getBlock(px, by, pz)) {
+            const distToPlayer = Math.hypot(px - this.position.x, pz - this.position.z);
+            if (distToPlayer > 1.2) {
+              this.world.setBlock(px, by, pz, 'RED_WOOL', true, 'red');
+              placedKeys.add(key);
+              placedCount++;
+              if (window.soundManager && typeof window.soundManager.playPlace === 'function') {
+                window.soundManager.playPlace();
+              }
+            }
+          }
+        }
+      }
+
+      const hitBlk = this.world.getBlock(Math.round(eggMesh.position.x), Math.round(eggMesh.position.y), Math.round(eggMesh.position.z));
+      if (hitBlk || lifetime > 2.2 || eggMesh.position.y < -25) {
+        this.scene.remove(eggMesh);
+        return;
+      }
+      requestAnimationFrame(tickEgg);
+    };
+    requestAnimationFrame(tickEgg);
+  }
+
+  useTracker() {
+    const botList = (window.game && window.game.bots) ? window.game.bots : [];
+    let nearest = null;
+    let minDist = Infinity;
+    for (const b of botList) {
+      if (!b || b.isDead || b.team === 'red') continue;
+      const d = this.position.distanceTo(b.position);
+      if (d < minDist) {
+        minDist = d;
+        nearest = b;
+      }
+    }
+    if (!nearest) {
+      if (window.game) window.game.addChatMessage('§e[追踪指南针] 附近暂无存活的敌方目标！');
+      return;
+    }
+
+    const dx = nearest.position.x - this.position.x;
+    const dz = nearest.position.z - this.position.z;
+    const targetAngle = Math.atan2(-dx, -dz);
+    let diff = targetAngle - this.yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+
+    let dirText = '正前方';
+    if (Math.abs(diff) > 2.35) dirText = '正后方';
+    else if (diff > 0.55) dirText = '左前方';
+    else if (diff < -0.55) dirText = '右前方';
+
+    const teamPrefix = (nearest.teamData && nearest.teamData[nearest.team]) ? nearest.teamData[nearest.team].prefix : '';
+    if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+      window.soundManager.playDing(1020);
+    }
+    if (window.game) {
+      window.game.addChatMessage(`§b[追踪指南针] 最近敌人: ${teamPrefix}${nearest.name} §r| 距离 §e${Math.round(minDist)}m §r| 方位: §a${dirText}`);
+    }
+  }
+
+  spawnGuardian(origin, dir) {
+    const ray = this.world.raycast(origin, dir, 5.0);
+    const spawnPos = ray.hit && ray.placePos
+      ? new THREE.Vector3(ray.placePos.x, ray.placePos.y + 0.5, ray.placePos.z)
+      : new THREE.Vector3(this.position.x + dir.x * 2.0, this.position.y + 0.2, this.position.z + dir.z * 2.0);
+
+    const group = new THREE.Group();
+    group.position.copy(spawnPos);
+    const ironMat = new THREE.MeshLambertMaterial({ color: 0xcfd8dc });
+    const vineMat = new THREE.MeshLambertMaterial({ color: 0x4caf50 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.55), ironMat);
+    body.position.y = 1.25;
+    group.add(body);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.5), ironMat);
+    head.position.y = 2.1;
+    group.add(head);
+    const vine = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.25, 0.57), vineMat);
+    vine.position.y = 1.45;
+    group.add(vine);
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.1, 0.3), ironMat);
+    leftArm.position.set(-0.65, 1.15, 0);
+    group.add(leftArm);
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.1, 0.3), ironMat);
+    rightArm.position.set(0.65, 1.15, 0);
+    group.add(rightArm);
+
+    this.scene.add(group);
+    if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+      window.soundManager.playDing(720);
+    }
+    if (window.game) window.game.addChatMessage('§a★ 已召唤友方铁傀儡守卫（持续 60 秒）！');
+
+    const startTime = performance.now();
+    let attackCooldown = 0;
+
+    const tickGuardian = () => {
+      if (!window.game || !window.game.isGameRunning || performance.now() - startTime > 60000) {
+        this.scene.remove(group);
+        return;
+      }
+      const dt = 0.016;
+      if (attackCooldown > 0) attackCooldown -= dt;
+
+      const botList = (window.game && window.game.bots) ? window.game.bots : [];
+      let target = null;
+      let bestDist = 14.0;
+      for (const b of botList) {
+        if (!b || b.isDead || b.team === 'red') continue;
+        const d = group.position.distanceTo(b.position);
+        if (d < bestDist) {
+          bestDist = d;
+          target = b;
+        }
+      }
+
+      if (target) {
+        const dx = target.position.x - group.position.x;
+        const dz = target.position.z - group.position.z;
+        const d = Math.hypot(dx, dz);
+        group.rotation.y = Math.atan2(dx, dz);
+        if (d > 1.8) {
+          const stepX = (dx / d) * 3.8 * dt;
+          const stepZ = (dz / d) * 3.8 * dt;
+          const nx = group.position.x + stepX;
+          const nz = group.position.z + stepZ;
+          const groundCheck = this.world.getBlock(Math.round(nx), Math.round(group.position.y - 0.6), Math.round(nz));
+          if (groundCheck) {
+            group.position.x = nx;
+            group.position.z = nz;
+          }
+        } else if (attackCooldown <= 0) {
+          attackCooldown = 1.1;
+          leftArm.rotation.x = -Math.PI / 2;
+          rightArm.rotation.x = -Math.PI / 2;
+          setTimeout(() => {
+            leftArm.rotation.x = 0;
+            rightArm.rotation.x = 0;
+          }, 180);
+          const kb = new THREE.Vector3(dx, 0, dz).normalize();
+          target.takeDamage(7, kb, '红队铁傀儡');
+          target.velocity.y = 6.5; // Classic Iron Golem uppercut launch!
+        }
+      }
+      requestAnimationFrame(tickGuardian);
+    };
+    requestAnimationFrame(tickGuardian);
   }
 
   throwEnderPearl(origin, dir) {
@@ -1590,7 +1916,7 @@ class Player {
     }
 
     // 2. Try to stack with existing
-    const isStackable = (newItem.type === 'block' || newItem.type === 'arrow' || (newItem.id && newItem.id.startsWith('arrow')) || newItem.type === 'potion' || newItem.id === 'golden_apple' || newItem.id === 'wind_charge' || newItem.projectileType === 'wind_charge');
+    const isStackable = (newItem.type === 'block' || newItem.type === 'arrow' || (newItem.id && newItem.id.startsWith('arrow')) || newItem.type === 'potion' || newItem.id === 'golden_apple' || newItem.id === 'wind_charge' || newItem.projectileType === 'wind_charge' || newItem.id === 'tnt' || newItem.id === 'bridge_egg' || newItem.id === 'guardian_egg');
     if (isStackable) {
       for (let i = 0; i < 9; i++) {
         const slot = this.hotbar[i];
@@ -1697,11 +2023,23 @@ class Player {
     this.health -= actualDamage;
     window.soundManager.playHit();
 
-    // Red screen flash
+    // Red screen flash + directional damage indicator
     const overlay = document.getElementById('game-container');
     if (overlay) {
-      overlay.style.boxShadow = 'inset 0 0 80px rgba(255, 0, 0, 0.7)';
-      setTimeout(() => overlay.style.boxShadow = 'none', 180);
+      let shadow = 'inset 0 0 80px rgba(255, 0, 0, 0.7)';
+      if (knockbackDir && (Math.abs(knockbackDir.x) > 0.01 || Math.abs(knockbackDir.z) > 0.01)) {
+        // Attacker direction is -knockbackDir
+        const atkAngle = Math.atan2(knockbackDir.x, knockbackDir.z);
+        let rel = atkAngle - this.yaw;
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel < -Math.PI) rel += Math.PI * 2;
+        if (Math.abs(rel) < 0.78) shadow = 'inset 0 36px 70px -12px rgba(255, 30, 30, 0.85)';
+        else if (Math.abs(rel) > 2.35) shadow = 'inset 0 -36px 70px -12px rgba(255, 30, 30, 0.85)';
+        else if (rel > 0) shadow = 'inset 36px 0 70px -12px rgba(255, 30, 30, 0.85)';
+        else shadow = 'inset -36px 0 70px -12px rgba(255, 30, 30, 0.85)';
+      }
+      overlay.style.boxShadow = shadow;
+      setTimeout(() => { overlay.style.boxShadow = 'none'; }, 260);
     }
 
     // Apply knockback
@@ -1967,8 +2305,9 @@ class Player {
         }
       }
     }
-    if (!isGunAiming && !this.isDrawingBow && Math.abs(this.camera.fov - 75) > 0.05) {
-      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 75, Math.min(1, dt * 14));
+    const baseFov = (window.BedwarsSettings && window.BedwarsSettings.data) ? window.BedwarsSettings.data.fov : 75;
+    if (!isGunAiming && !this.isDrawingBow && Math.abs(this.camera.fov - baseFov) > 0.05) {
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, baseFov, Math.min(1, dt * 14));
       this.camera.updateProjectionMatrix();
       if (!this.isSwinging && this.handGroup) {
         this.handGroup.position.x = THREE.MathUtils.lerp(this.handGroup.position.x, 0.35, Math.min(1, dt * 14));
@@ -1997,7 +2336,7 @@ class Player {
 
     // Dynamic Speed FOV when not drawing bow
     if (!this.isDrawingBow) {
-      const targetFov = (this.effects.speed > 0) ? 82 : 75;
+      const targetFov = (this.effects.speed > 0) ? Math.min(115, baseFov + 7) : baseFov;
       this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6.0);
       this.camera.updateProjectionMatrix();
     }
@@ -3176,7 +3515,7 @@ class Player {
 
     const merged = [];
     for (const item of allItems) {
-      const isStackable = (item.type === 'block' || item.type === 'arrow' || (item.id && item.id.startsWith('arrow')) || item.type === 'potion' || item.id === 'golden_apple' || item.id === 'wind_charge' || item.projectileType === 'wind_charge');
+      const isStackable = (item.type === 'block' || item.type === 'arrow' || (item.id && item.id.startsWith('arrow')) || item.type === 'potion' || item.id === 'golden_apple' || item.id === 'wind_charge' || item.projectileType === 'wind_charge' || item.id === 'tnt' || item.id === 'bridge_egg' || item.id === 'guardian_egg');
       if (isStackable) {
         const existing = merged.find(m => m.id === item.id);
         if (existing) {

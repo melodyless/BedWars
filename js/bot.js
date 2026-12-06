@@ -85,7 +85,8 @@ class Bot {
     this.health = 20;
 
     let speedMult = 1.0;
-    if (this.difficulty === 'hard') speedMult = 1.12;
+    if (this.difficulty === 'easy') speedMult = 0.85;
+    else if (this.difficulty === 'hard') speedMult = 1.12;
     else if (this.difficulty === 'nightmare') speedMult = 1.25;
 
     this.speed = 4.3 * speedMult;
@@ -94,8 +95,8 @@ class Bot {
     this.gravity = 26.0;
 
     // Combat attributes (Authentic MC 1.8 fast PVP damage)
-    this.critChance = this.difficulty === 'nightmare' ? 0.65 : (this.difficulty === 'hard' ? 0.45 : 0.25);
-    this.baseAttackInterval = this.difficulty === 'nightmare' ? 0.46 : (this.difficulty === 'hard' ? 0.58 : 0.75);
+    this.critChance = this.difficulty === 'nightmare' ? 0.65 : (this.difficulty === 'hard' ? 0.45 : (this.difficulty === 'easy' ? 0.1 : 0.25));
+    this.baseAttackInterval = this.difficulty === 'nightmare' ? 0.46 : (this.difficulty === 'hard' ? 0.58 : (this.difficulty === 'easy' ? 1.0 : 0.75));
 
     // Equipment & Inventory (Starts with basic Wooden Sword & Leather Tunic, fair identical to player)
     this.armorTier = 'leather'; // 'leather', 'chain', 'iron', 'diamond'
@@ -105,6 +106,9 @@ class Bot {
     this.woolCount = 36;
     this.goldenApples = config.goldenApples !== undefined ? config.goldenApples : (config.hasGapple !== undefined ? config.hasGapple : 0);
     this.fireballs = 0;
+    this.tntCount = 0;
+    this.tntCooldown = 0;
+    this.bridgePlaceCooldown = 0;
     this.hasShears = false;
     this.hasDefendedBed = false;
     this.pickaxeTier = 'none'; // 'none', 'wood', 'iron', 'diamond'
@@ -160,9 +164,13 @@ class Bot {
     this.stateTimer = 0;
     this.currentTarget = null; // Either player or enemy bot
 
-    // Anti-Stuck watchdog
+    // Anti-Stuck watchdog & Obstacle Avoidance / Wall Breaking
     this.lastPos = this.position.clone();
     this.stuckTimer = 0;
+    this.avoidSide = Math.random() < 0.5 ? 1 : -1;
+    this.avoidSideTimer = 0;
+    this.wallBlockedTimer = 0;
+    this.obstacleMiningBlock = null;
     this.aiTickTimer = 0;    // Throttle AI ticks to reduce CPU load
     this.nametagTimer = 0;   // Throttle nametag canvas redraws
 
@@ -753,12 +761,18 @@ class Bot {
       window.game.addChatMessage(`${prefix}[${this.name}] 购买了 金苹果！`);
     }
 
-    // 8. Fireball (40 Iron)
+    // 8. Fireball (40 Iron) & TNT (4 Gold for Hard/Nightmare)
     if (this.resources.iron >= 40 && this.fireballs < 1) {
       this.resources.iron -= 40;
       this.fireballs += 1;
       boughtSomething = true;
       window.game.addChatMessage(`${prefix}[${this.name}] 购买了 火焰弹！`);
+    }
+    if ((this.difficulty === 'hard' || this.difficulty === 'nightmare') && this.resources.gold >= 4 && this.tntCount < 1) {
+      this.resources.gold -= 4;
+      this.tntCount += 1;
+      boughtSomething = true;
+      window.game.addChatMessage(`${prefix}[${this.name}] 购买了 TNT 炸药准备爆破床防！`);
     }
 
     // --- 9. Bed Defense Materials (Upgraded Materials) ---
@@ -824,6 +838,57 @@ class Bot {
     this.flashMeshColor(this.torsoMesh, 0xffff55);
     this.flashMeshColor(this.headMesh, 0xffff55);
     setTimeout(() => this.updateEquipmentVisuals(), 300);
+  }
+
+  deployBotTNT(targetPos) {
+    if (this.tntCount <= 0 || this.tntCooldown > 0) return;
+    this.tntCount--;
+    this.tntCooldown = 8.0;
+
+    const pos = new THREE.Vector3(
+      Math.round(this.position.x + Math.sin(this.yaw) * 1.2),
+      Math.round(this.position.y + 0.5),
+      Math.round(this.position.z + Math.cos(this.yaw) * 1.2)
+    );
+    const tntMat = new THREE.MeshLambertMaterial({ color: 0xd32f2f });
+    const tntMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), tntMat);
+    tntMesh.position.copy(pos);
+    this.scene.add(tntMesh);
+
+    const prefix = (this.teamData && this.teamData[this.team]) ? this.teamData[this.team].prefix : '';
+    if (window.game) window.game.addChatMessage(`${prefix}[${this.name}] 放置了 TNT 炸药！`);
+
+    const startTime = performance.now();
+    const tick = () => {
+      if (!window.game || !window.game.isGameRunning) {
+        this.scene.remove(tntMesh);
+        return;
+      }
+      const elapsed = performance.now() - startTime;
+      const blink = Math.floor(elapsed / 180) % 2 === 0;
+      tntMat.color.setHex(blink ? 0xffffff : 0xd32f2f);
+      if (elapsed >= 3000) {
+        this.scene.remove(tntMesh);
+        if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
+          window.soundManager.playExplosion();
+        }
+        const cx = Math.round(pos.x), cy = Math.round(pos.y), cz = Math.round(pos.z);
+        for (let ox = -3; ox <= 3; ox++) {
+          for (let oy = -3; oy <= 3; oy++) {
+            for (let oz = -3; oz <= 3; oz++) {
+              if (ox * ox + oy * oy + oz * oz > 12) continue;
+              const tb = this.world.getBlock(cx + ox, cy + oy, cz + oz);
+              if (tb && tb.canBreak && tb.type !== 'OBSIDIAN' && tb.type !== 'BLAST_GLASS' && !(tb.type && tb.type.includes('BED'))) {
+                this.world.removeBlock(cx + ox, cy + oy, cz + oz);
+              }
+            }
+          }
+        }
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   shootFireball(targetPos) {
@@ -1205,6 +1270,21 @@ class Bot {
       }
     }
 
+    if (this.avoidSideTimer > 0) this.avoidSideTimer -= dt;
+    if (this.tntCooldown > 0) this.tntCooldown -= dt;
+    if (this.miningFatigueTimer > 0) this.miningFatigueTimer -= dt;
+    if (this.bridgePlaceCooldown > 0) this.bridgePlaceCooldown -= dt;
+
+    // If bot is actively breaking a blocking wall, continue mining it before running normal movement
+    if (this.obstacleMiningBlock) {
+      this.processObstacleMining(dt);
+      this.applyPhysics(dt);
+      this.lastPos.copy(this.position);
+      this.group.position.copy(this.position);
+      this.group.rotation.y = this.yaw;
+      return;
+    }
+
     // AI Decision Loop
     this.runAIStateMachine(dt, player, allBots);
 
@@ -1227,8 +1307,16 @@ class Bot {
     const shopExempt = isAtShop && this.stateTimer < 1.0;
     const isInCombat = (this.state === 'COMBAT');
 
-    if (distMoved < 0.06 && !isAtGen && !shopExempt && !isAtDia && !isAtEme && !isAtPatrol && !isAtFollow && !isInCombat && !this.isDead) {
+    if (distMoved < 0.06 && !isAtGen && !shopExempt && !isAtDia && !isAtEme && !isAtPatrol && !isAtFollow && !isInCombat && !this.isDead && !this.obstacleMiningBlock) {
       this.stuckTimer += dt;
+      if (this.stuckTimer > 0.45) {
+        // Try breaking any breakable wall right in front of the bot's facing direction
+        const fDirX = Math.sin(this.yaw);
+        const fDirZ = Math.cos(this.yaw);
+        if (this.tryStartObstacleMining(fDirX, fDirZ)) {
+          this.stuckTimer = 0;
+        }
+      }
       if (this.stuckTimer > 1.2) {
         // Only jump if bot has wool and is unstuck from small blocks; NEVER jump in place with 0 wool!
         if (this.woolCount > 0 && this.onGround && this.jumpCooldown <= 0) {
@@ -1367,27 +1455,31 @@ class Bot {
 
   // Calculate required mining/break time for any block
   getRequiredBreakTime(blockType) {
-    if (!blockType) return 1.0;
+    const fatigueMult = (this.miningFatigueTimer > 0) ? 2.2 : 1.0;
+    if (!blockType) return 1.0 * fatigueMult;
     if (blockType.startsWith('BED_') || blockType.includes('BED')) {
-      return this.hasShears ? 1.0 : 1.8;
+      return (this.hasShears ? 1.0 : 1.8) * fatigueMult;
     }
     if (blockType.includes('WOOL')) {
-      return this.hasShears ? 0.25 : 0.85;
+      return (this.hasShears ? 0.25 : 0.85) * fatigueMult;
     }
     if (blockType === 'OAK_PLANKS' || blockType.includes('PLANK') || blockType.includes('WOOD')) {
-      return 1.4;
+      return 1.4 * fatigueMult;
+    }
+    if (blockType === 'BLAST_GLASS') {
+      return 1.1 * fatigueMult;
     }
     if (blockType === 'END_STONE') {
-      if (this.pickaxeTier === 'diamond') return 1.0;
-      if (this.pickaxeTier === 'iron') return 1.6;
-      if (this.pickaxeTier === 'wood') return 2.4;
-      return 5.5; // Without pickaxe
+      if (this.pickaxeTier === 'diamond') return 1.0 * fatigueMult;
+      if (this.pickaxeTier === 'iron') return 1.6 * fatigueMult;
+      if (this.pickaxeTier === 'wood') return 2.4 * fatigueMult;
+      return 5.5 * fatigueMult; // Without pickaxe
     }
     if (blockType === 'OBSIDIAN') {
-      if (this.pickaxeTier === 'diamond') return 4.5;
-      return 20.0; // Without diamond pickaxe, extremely slow
+      if (this.pickaxeTier === 'diamond') return 4.5 * fatigueMult;
+      return 20.0 * fatigueMult; // Without diamond pickaxe, extremely slow
     }
-    return 1.0;
+    return 1.0 * fatigueMult;
   }
 
   // Find optimal target: nearest hostile player or enemy bot (cannot see through solid walls)
@@ -1622,18 +1714,24 @@ class Bot {
     const curBx = Math.floor(this.position.x + 0.5);
     const curBz = Math.floor(this.position.z + 0.5);
 
+    const bridgeSpeed = this.speed * (
+      this.difficulty === 'nightmare' ? 0.65 :
+      (this.difficulty === 'hard' ? 0.55 :
+      (this.difficulty === 'easy' ? 0.40 : 0.48))
+    );
+
     // If out of wool: NEVER attempt to step into void! Strictly follow existing walkable blocks using BFS pathfinding.
     if (this.woolCount <= 0) {
       this.activeBridgeAxis = null;
       const targetBx = Math.floor(navTargetX + 0.5);
       const targetBz = Math.floor(navTargetZ + 0.5);
       if (curBx === targetBx && curBz === targetBz) {
-        this.moveTo(navTargetX, navTargetZ, this.speed * 0.85);
+        this.moveTo(navTargetX, navTargetZ, this.speed * 0.75);
         return distToTarget < 1.4 ? 'ARRIVED' : 'MOVING';
       }
       const nextStep = this.findWalkablePathStep(curBx, curBz, targetBx, targetBz);
       if (nextStep) {
-        this.moveTo(nextStep.x, nextStep.z, this.speed * 0.85);
+        this.moveTo(nextStep.x, nextStep.z, this.speed * 0.75);
         return 'MOVING';
       }
       return 'NO_WOOL';
@@ -1685,18 +1783,27 @@ class Bot {
 
     if (!hasNextFloor) {
       if (this.woolCount > 0) {
+        if (this.bridgePlaceCooldown > 0) {
+          this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, 0, 0.5);
+          this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, 0, 0.5);
+          return 'MOVING';
+        }
         this.world.setBlock(nextBx, 0, nextBz, myTeam.wool, true, this.team);
         if (window.soundManager && typeof window.soundManager.playPlace === 'function') {
           window.soundManager.playPlace();
         }
         this.woolCount--;
+        this.bridgePlaceCooldown =
+          this.difficulty === 'nightmare' ? 0.24 :
+          (this.difficulty === 'hard' ? 0.32 :
+          (this.difficulty === 'easy' ? 0.55 : 0.42));
       } else {
         this.activeBridgeAxis = null;
         const targetBx = Math.floor(navTargetX + 0.5);
         const targetBz = Math.floor(navTargetZ + 0.5);
         const nextStep = this.findWalkablePathStep(curBx, curBz, targetBx, targetBz);
         if (nextStep) {
-          this.moveTo(nextStep.x, nextStep.z, this.speed * 0.85);
+          this.moveTo(nextStep.x, nextStep.z, bridgeSpeed);
           return 'MOVING';
         }
         return 'NO_WOOL';
@@ -1705,9 +1812,9 @@ class Bot {
 
     // Move centered along the bridge line
     if (stepZ !== 0) {
-      this.moveTo(curBx, nextBz, this.speed * 0.85);
+      this.moveTo(curBx, nextBz, bridgeSpeed);
     } else {
-      this.moveTo(nextBx, curBz, this.speed * 0.85);
+      this.moveTo(nextBx, curBz, bridgeSpeed);
     }
     return 'MOVING';
   }
@@ -2751,6 +2858,10 @@ class Bot {
             // Bed is exposed! Bot directly mines the bed!
             blockToMine = exposedBed;
           } else {
+            // If bot has TNT and defense is covered, deploy TNT to blast through!
+            if (this.tntCount > 0 && this.tntCooldown <= 0) {
+              this.deployBotTNT(targetBed.pos);
+            }
             // Bed is covered by defensive blocks. Find all breakable defensive blocks surrounding bed
             const candidateDefenses = [];
             for (let ox = -3; ox <= 3; ox++) {
@@ -2990,15 +3101,138 @@ class Bot {
     }
   }
 
+  isDirectionBlocked(dirX, dirZ, checkDist = 0.95) {
+    const checkX = this.position.x + dirX * checkDist;
+    const checkZ = this.position.z + dirZ * checkDist;
+    const bx = Math.floor(checkX + 0.5);
+    const bz = Math.floor(checkZ + 0.5);
+    const footBy = Math.floor(this.position.y + 0.15 + 0.5);
+    const headBy = Math.floor(this.position.y + 1.15 + 0.5);
+    const blockLow = this.world.getBlock(bx, footBy, bz);
+    const blockHigh = this.world.getBlock(bx, headBy, bz);
+    // A 1-block-high obstacle with clear space above can be auto-stepped up
+    if (blockLow && !blockHigh && !this.world.getBlock(bx, headBy + 1, bz)) {
+      return false;
+    }
+    return !!(blockLow || blockHigh);
+  }
+
+  findSteerDirection(dirX, dirZ) {
+    if (!this.isDirectionBlocked(dirX, dirZ, 0.95) && this.hasGroundBelow(this.position.x + dirX * 0.7, this.position.z + dirZ * 0.7)) {
+      this.wallBlockedTimer = Math.max(0, (this.wallBlockedTimer || 0) - 0.05);
+      return { x: dirX, z: dirZ, blocked: false };
+    }
+
+    const side = this.avoidSide || 1;
+    const angles = [
+      side * 0.61, -side * 0.61,   // ±35 deg
+      side * 1.13, -side * 1.13,   // ±65 deg
+      side * 1.57, -side * 1.57    // ±90 deg
+    ];
+
+    for (const ang of angles) {
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+      const sx = dirX * cosA - dirZ * sinA;
+      const sz = dirX * sinA + dirZ * cosA;
+      if (!this.isDirectionBlocked(sx, sz, 0.95) && this.hasGroundBelow(this.position.x + sx * 0.75, this.position.z + sz * 0.75)) {
+        if (this.avoidSideTimer <= 0) {
+          this.avoidSide = ang >= 0 ? 1 : -1;
+          this.avoidSideTimer = 1.1;
+        }
+        return { x: sx, z: sz, blocked: false };
+      }
+    }
+
+    return { x: dirX, z: dirZ, blocked: true };
+  }
+
+  tryStartObstacleMining(dirX, dirZ) {
+    if (!this.world || this.obstacleMiningBlock) return false;
+    const headBy = Math.floor(this.position.y + 1.15 + 0.5);
+    const footBy = Math.floor(this.position.y + 0.15 + 0.5);
+    const dists = [0.75, 1.25];
+    for (const d of dists) {
+      const bx = Math.floor(this.position.x + dirX * d + 0.5);
+      const bz = Math.floor(this.position.z + dirZ * d + 0.5);
+      // Prefer breaking head-level block first, then waist/foot-level block
+      for (const by of [headBy, footBy]) {
+        const blk = this.world.getBlock(bx, by, bz);
+        if (blk && blk.canBreak !== false && !(blk.type && blk.type.includes('BED'))) {
+          this.obstacleMiningBlock = {
+            x: bx,
+            y: by,
+            z: bz,
+            type: blk.type,
+            timer: 0,
+            requiredTime: this.getRequiredBreakTime(blk.type),
+            lastSoundTime: performance.now()
+          };
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  processObstacleMining(dt) {
+    const m = this.obstacleMiningBlock;
+    if (!m) return;
+    const current = this.world.getBlock(m.x, m.y, m.z);
+    if (!current || current.canBreak === false) {
+      this.obstacleMiningBlock = null;
+      return;
+    }
+
+    // Stop horizontal drift while mining
+    this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, 0, 0.45);
+    this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, 0, 0.45);
+
+    const targetAngle = Math.atan2(m.x + 0.5 - this.position.x, m.z + 0.5 - this.position.z);
+    this.yaw = targetAngle;
+    this.targetYaw = targetAngle;
+
+    if (this.rightArm) {
+      this.rightArm.rotation.x = -Math.PI / 2 + Math.sin(performance.now() * 0.02) * 0.6;
+    }
+
+    const now = performance.now();
+    if (now - m.lastSoundTime > 260) {
+      if (window.soundManager && typeof window.soundManager.playHit === 'function') {
+        window.soundManager.playHit();
+      }
+      m.lastSoundTime = now;
+    }
+
+    m.timer += dt;
+    if (m.timer >= m.requiredTime) {
+      this.world.removeBlock(m.x, m.y, m.z);
+      if (window.soundManager && typeof window.soundManager.playBreak === 'function') {
+        window.soundManager.playBreak();
+      }
+      this.obstacleMiningBlock = null;
+      this.wallBlockedTimer = 0;
+    }
+  }
+
   moveTo(targetX, targetZ, moveSpeed) {
     const dx = targetX - this.position.x;
     const dz = targetZ - this.position.z;
     const dist = Math.hypot(dx, dz);
 
     if (dist > 0.25) {
-      this.targetYaw = Math.atan2(dx, dz);
-      const targetVx = (dx / dist) * moveSpeed;
-      const targetVz = (dz / dist) * moveSpeed;
+      const rawDirX = dx / dist;
+      const rawDirZ = dz / dist;
+      const steered = this.findSteerDirection(rawDirX, rawDirZ);
+      if (steered.blocked) {
+        this.wallBlockedTimer = (this.wallBlockedTimer || 0) + 0.05;
+        if (this.wallBlockedTimer > 0.25) {
+          this.tryStartObstacleMining(rawDirX, rawDirZ);
+        }
+      }
+      this.targetYaw = Math.atan2(steered.x, steered.z);
+      const targetVx = steered.x * moveSpeed;
+      const targetVz = steered.z * moveSpeed;
       this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, targetVx, 0.25);
       this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, targetVz, 0.25);
     } else {

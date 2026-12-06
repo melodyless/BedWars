@@ -4,7 +4,9 @@ class ShopManager {
     this.scene = scene;
     this.player = player;
     this.isOpen = false;
-    this.currentCategory = 'blocks';
+    this.currentCategory = 'quick_buy';
+    this.QUICK_BUY_KEY = 'bedwars_quickbuy_v1';
+    this.quickBuyIds = this.loadQuickBuy();
 
     // 3D Villagers for Red and Blue bases
     this.villagers = [];
@@ -16,6 +18,7 @@ class ShopManager {
         { id: 'red_wool', name: '羊毛 x16', type: 'block', blockType: 'RED_WOOL', count: 16, currency: 'iron', price: 4 },
         { id: 'wood_planks', name: '橡木木板 x16', type: 'block', blockType: 'OAK_PLANKS', count: 16, currency: 'gold', price: 4 },
         { id: 'end_stone', name: '末地石 x12', type: 'block', blockType: 'END_STONE', count: 12, currency: 'iron', price: 24 },
+        { id: 'blast_glass', name: '防爆玻璃 x4', type: 'block', blockType: 'BLAST_GLASS', count: 4, currency: 'iron', price: 12, desc: '免疫火焰弹与 TNT 爆炸破坏！' },
         { id: 'obsidian', name: '黑曜石 x4', type: 'block', blockType: 'OBSIDIAN', count: 4, currency: 'emerald', price: 4 }
       ],
       weapons: [
@@ -50,11 +53,11 @@ class ShopManager {
         { id: 'wind_charge', name: '风弹 x8', type: 'utility', projectileType: 'wind_charge', count: 8, currency: 'gold', price: 4, desc: '右键投掷冲飞自己腾空或击退敌人，配合重锤完成从天而降的粉碎重击！' },
         { id: 'golden_apple', name: '金苹果', type: 'utility', count: 1, currency: 'gold', price: 3 },
         { id: 'enchanted_golden_apple', name: '附魔金苹果', type: 'utility', count: 1, currency: 'emerald', price: 3 },
-        { id: 'potion_speed', name: '迅捷药水 II', type: 'potion', potionType: 'speed', duration: 45, currency: 'emerald', price: 1 },
-        { id: 'potion_jump', name: '跳跃药水 V', type: 'potion', potionType: 'jump', duration: 45, currency: 'emerald', price: 1 },
-        { id: 'potion_invisibility', name: '隐形药水', type: 'potion', potionType: 'invisibility', duration: 30, currency: 'emerald', price: 2 },
-        { id: 'potion_regen', name: '恢复药水', type: 'potion', potionType: 'regen', duration: 30, currency: 'gold', price: 3 },
         { id: 'fireball', name: '火焰弹', type: 'utility', count: 1, currency: 'iron', price: 40 },
+        { id: 'tnt', name: 'TNT 炸药', type: 'utility', count: 1, currency: 'gold', price: 4, desc: '右键放置在脚前，3秒后爆炸炸毁黑曜石以外的床防方块！' },
+        { id: 'bridge_egg', name: '搭桥蛋', type: 'utility', count: 1, currency: 'emerald', price: 2, desc: '投掷后沿飞行轨迹自动铺设羊毛桥梁！' },
+        { id: 'tracker', name: '追踪指南针', type: 'utility', count: 1, currency: 'emerald', price: 2, desc: '右键探测并指示最近敌人的方位与距离！' },
+        { id: 'guardian_egg', name: '铁傀儡守卫蛋', type: 'utility', count: 1, currency: 'iron', price: 120, desc: '右键召唤友方铁傀儡守卫，自动攻击靠近基地的敌人！' },
         { id: 'ender_pearl', name: '末影珍珠', type: 'utility', count: 1, currency: 'emerald', price: 4 }
       ],
       upgrades: [
@@ -63,7 +66,9 @@ class ShopManager {
         { id: 'upgrade_protection2', name: '保护盔甲 II (全队减伤+30%)', type: 'upgrade', upgradeKey: 'protection2', currency: 'diamond', price: 4 },
         { id: 'upgrade_forge', name: '急速熔炉 (基地产矿速度翻倍)', type: 'upgrade', upgradeKey: 'forge', currency: 'diamond', price: 4 },
         { id: 'upgrade_heal_pool', name: '治愈光环 (基地内自动回血)', type: 'upgrade', upgradeKey: 'heal_pool', currency: 'diamond', price: 2 },
-        { id: 'upgrade_trap', name: '警戒陷阱 (敌方进家减速并报警)', type: 'upgrade', upgradeKey: 'trap', currency: 'diamond', price: 1 }
+        { id: 'upgrade_trap', name: '警戒陷阱 (敌方进家减速并报警)', type: 'upgrade', upgradeKey: 'trap', currency: 'diamond', price: 1 },
+        { id: 'upgrade_mining_fatigue', name: '挖掘疲劳陷阱 (敌方进家挖床变慢)', type: 'upgrade', upgradeKey: 'mining_fatigue', currency: 'diamond', price: 2 },
+        { id: 'upgrade_counter_trap', name: '反击陷阱 (敌方进家我方加速)', type: 'upgrade', upgradeKey: 'counter_trap', currency: 'diamond', price: 2 }
       ]
     };
 
@@ -253,15 +258,16 @@ class ShopManager {
       closeBtn.addEventListener('click', () => this.closeShop());
     }
 
-    // Key 'E' or 'Escape' to toggle/close shop
+    // Key 'E' or 'Escape' to toggle/close shop; 1-9 for quick buy
     window.addEventListener('keydown', e => {
-      if (e.code === 'KeyE') {
-        if (this.isOpen) {
-          this.closeShop();
-        }
-      } else if (e.code === 'Escape') {
-        if (this.isOpen) {
-          this.closeShop();
+      if (!this.isOpen) return;
+      if (e.code === 'KeyE' || e.code === 'Escape') {
+        this.closeShop();
+      } else if (e.code && e.code.startsWith('Digit')) {
+        const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
+        if (idx >= 0 && idx < 9 && this._renderedItems && this._renderedItems[idx]) {
+          e.preventDefault();
+          this.buyItem(this._renderedItems[idx]);
         }
       }
     });
@@ -312,6 +318,61 @@ class ShopManager {
     }
   }
 
+  loadQuickBuy() {
+    const defaults = ['red_wool', 'sword_stone', 'shears', 'pickaxe_wood', 'golden_apple', 'tnt', 'fireball', 'wind_charge', 'ender_pearl'];
+    try {
+      const raw = localStorage.getItem(this.QUICK_BUY_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length > 0) return arr;
+      }
+    } catch (e) {}
+    return defaults;
+  }
+
+  saveQuickBuy() {
+    try {
+      localStorage.setItem(this.QUICK_BUY_KEY, JSON.stringify(this.quickBuyIds));
+    } catch (e) {}
+  }
+
+  toggleQuickBuy(itemId) {
+    const idx = this.quickBuyIds.indexOf(itemId);
+    if (idx !== -1) {
+      this.quickBuyIds.splice(idx, 1);
+      if (window.game) window.game.addChatMessage('§e[快捷购买] 已从常用栏移除该商品。');
+    } else {
+      if (this.quickBuyIds.length >= 9) this.quickBuyIds.shift();
+      this.quickBuyIds.push(itemId);
+      if (window.game) window.game.addChatMessage('§a[快捷购买] 已加入常用栏！');
+    }
+    this.saveQuickBuy();
+    this.renderCategoryItems();
+  }
+
+  getOwnedLockReason(item) {
+    if (!item || !this.player) return null;
+    if (item.type === 'armor') {
+      const ranks = { none: 0, chain: 1, iron: 2, diamond: 3 };
+      const cur = ranks[this.player.armorTier || 'none'] || 0;
+      const target = ranks[item.tier] || 0;
+      if (cur === target) return '✔ 已装备';
+      if (cur > target) return '已有更高阶';
+    }
+    if (item.type === 'upgrade' && window.game && window.game.teamUpgrades && window.game.teamUpgrades.red) {
+      const tu = window.game.teamUpgrades.red;
+      if (item.upgradeKey === 'sharpness' && tu.sharpness >= 1) return '✔ 已满级';
+      if (item.upgradeKey === 'protection' && tu.protection >= 1) return '✔ 已拥有';
+      if (item.upgradeKey === 'protection2' && tu.protection >= 2) return '✔ 已满级';
+      if (item.upgradeKey === 'forge' && tu.forge >= 2) return '✔ 已满级';
+      if (item.upgradeKey === 'heal_pool' && tu.healPool) return '✔ 已启用';
+      if (item.upgradeKey === 'trap' && tu.trap) return '✔ 已启用';
+      if (item.upgradeKey === 'mining_fatigue' && tu.miningFatigue) return '✔ 已启用';
+      if (item.upgradeKey === 'counter_trap' && tu.counterTrap) return '✔ 已启用';
+    }
+    return null;
+  }
+
   renderCategoryItems() {
     const grid = document.getElementById('shop-items-grid');
     if (!grid) return;
@@ -324,15 +385,56 @@ class ShopManager {
       wood: '木', cobble: '石', coal: '煤', apple: '苹果'
     };
 
-    const items = sourceMap[this.currentCategory] || [];
+    let items = [];
+    if (this.currentCategory === 'quick_buy') {
+      if (isSurvival) {
+        items = sourceMap.weapons || [];
+      } else {
+        const allCatalog = [
+          ...this.items.blocks, ...this.items.weapons, ...this.items.armor,
+          ...this.items.tools, ...this.items.potions, ...this.items.utilities
+        ];
+        items = this.quickBuyIds
+          .map(id => allCatalog.find(it => it.id === id))
+          .filter(Boolean);
+      }
+    } else {
+      items = sourceMap[this.currentCategory] || [];
+    }
+
+    this._renderedItems = items;
+
     if (items.length === 0 && isSurvival) {
       grid.innerHTML = '<div style="color:#aaa; padding:20px; grid-column: 1/-1; text-align:center;">生存战争模式请切换【武器】【盔甲】【工具】【方块】【道具】进行原版合成升级！</div>';
       return;
     }
 
-    items.forEach(item => {
+    if (!isSurvival) {
+      const tip = document.createElement('div');
+      tip.style.cssText = 'grid-column:1/-1;font-size:12px;color:#94a3b8;text-align:center;margin-bottom:4px;';
+      tip.innerText = this.currentCategory === 'quick_buy'
+        ? '⚡ 按键盘 1~9 快速购买 · 右键卡片可移出快捷购买'
+        : '💡 按键盘 1~9 快速购买 · 右键任意商品可加入/移出【快捷购买】';
+      grid.appendChild(tip);
+    }
+
+    items.forEach((item, idx) => {
+      const lockReason = this.getOwnedLockReason(item);
       const card = document.createElement('div');
       card.className = 'shop-card';
+      card.style.position = 'relative';
+      if (lockReason) {
+        card.style.opacity = '0.52';
+        card.style.filter = 'grayscale(0.5)';
+        card.style.cursor = 'not-allowed';
+      }
+
+      if (idx < 9) {
+        const badge = document.createElement('span');
+        badge.style.cssText = 'position:absolute;top:4px;left:6px;font-size:11px;font-weight:bold;color:#fbbf24;background:rgba(0,0,0,0.6);padding:1px 5px;border-radius:4px;';
+        badge.innerText = String(idx + 1);
+        card.appendChild(badge);
+      }
 
       // Icon
       const icon = document.createElement('img');
@@ -346,9 +448,13 @@ class ShopManager {
       title.innerText = item.name;
       card.appendChild(title);
 
-      // Price Tag
+      // Price Tag or Lock Status
       const priceTag = document.createElement('div');
-      if (item.costs) {
+      if (lockReason) {
+        priceTag.className = 'card-price';
+        priceTag.style.color = '#4ade80';
+        priceTag.innerText = lockReason;
+      } else if (item.costs) {
         priceTag.className = 'card-price price-gold';
         priceTag.innerText = item.costs.map(c => `${c.amount}${resNames[c.res] || c.res}`).join(' + ');
       } else {
@@ -362,7 +468,21 @@ class ShopManager {
       card.appendChild(priceTag);
 
       // Click to purchase
-      card.onclick = () => this.buyItem(item);
+      card.onclick = () => {
+        if (lockReason) {
+          if (window.game) window.game.addChatMessage(`§e[商店] ${item.name} ${lockReason}，无需重复购买！`);
+          return;
+        }
+        this.buyItem(item);
+      };
+
+      // Right-click to toggle Quick Buy (non-upgrade, non-survival)
+      if (!isSurvival && item.type !== 'upgrade') {
+        card.oncontextmenu = e => {
+          e.preventDefault();
+          this.toggleQuickBuy(item.id);
+        };
+      }
 
       grid.appendChild(card);
     });
@@ -413,6 +533,8 @@ class ShopManager {
         else if (item.upgradeKey === 'forge') tu.forge = 2;
         else if (item.upgradeKey === 'heal_pool') tu.healPool = true;
         else if (item.upgradeKey === 'trap') tu.trap = true;
+        else if (item.upgradeKey === 'mining_fatigue') tu.miningFatigue = true;
+        else if (item.upgradeKey === 'counter_trap') tu.counterTrap = true;
       }
       if (window.soundManager && typeof window.soundManager.playDing === 'function') {
         window.soundManager.playDing();
@@ -447,6 +569,7 @@ class ShopManager {
       }
     }
 
+    if (this.isOpen) this.renderCategoryItems();
     this.player.updateHUD();
   }
 }

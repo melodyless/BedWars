@@ -56,6 +56,8 @@ class VoxelWorld {
     this.materials['YELLOW_WOOL'] = new THREE.MeshLambertMaterial({ map: yellowWool });
     this.materials['END_STONE'] = new THREE.MeshLambertMaterial({ map: endStone });
     this.materials['OBSIDIAN'] = new THREE.MeshLambertMaterial({ map: obsidian });
+    this.materials['BLAST_GLASS'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getBlastGlass(), transparent: true, opacity: 0.72 });
+    this.materials['ENDER_CHEST'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getEnderChest() });
 
     // New Thematic Map Blocks
     const stoneBricks = TextureGenerator.getStoneBricks();
