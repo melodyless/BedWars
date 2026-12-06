@@ -335,14 +335,15 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Netherrack (Nether Theme)
+  // Netherrack (Vanilla clustered crimson rock veins)
   getNetherrack() {
     if (this.cache['netherrack']) return this.cache['netherrack'];
     const { canvas, ctx } = this.createCanvas();
-    const reds = ['#651717', '#501010', '#741e1e', '#852424', '#3d0a0a'];
+    const reds = ['#5c1e1e', '#6b2525', '#782e2e', '#4c1717', '#843838'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = reds[Math.floor(Math.random() * reds.length)];
+        const h = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 91) * 0.65 + this.pixelHash(x, y, 93) * 0.35;
+        ctx.fillStyle = reds[Math.min(reds.length - 1, Math.floor(h * reds.length))];
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -397,14 +398,18 @@ const TextureGenerator = {
     return tex;
   },
 
-  // Glowstone
+  // Glowstone (Vanilla golden crystal clusters with dark bronze veins)
   getGlowstone() {
     if (this.cache['glowstone']) return this.cache['glowstone'];
     const { canvas, ctx } = this.createCanvas();
-    const yellows = ['#ffd060', '#ffb935', '#e59920', '#fff0a0', '#cca040'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = yellows[Math.floor(Math.random() * yellows.length)];
+        const cluster = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 101) * 0.7 + this.pixelHash(x, y, 103) * 0.3;
+        if (cluster < 0.22) ctx.fillStyle = '#6f4812';
+        else if (cluster < 0.38) ctx.fillStyle = '#a36b1c';
+        else if (cluster < 0.65) ctx.fillStyle = '#e8a838';
+        else if (cluster < 0.85) ctx.fillStyle = '#ffd55a';
+        else ctx.fillStyle = '#fff2a6';
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -1777,17 +1782,15 @@ const TextureGenerator = {
   getOakLogSide() {
     if (this.cache['oak_log_side']) return this.cache['oak_log_side'];
     const { canvas, ctx } = this.createCanvas();
-    const barkColors = ['#6b5130', '#5a4224', '#4d371d', '#785c38'];
+    const bark = ['#5b4528', '#684f2e', '#765b36', '#4c381f', '#3d2c17'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = barkColors[(x * 3 + y * 5 + Math.floor(Math.random() * 4)) % barkColors.length];
+        // Vertical bark grain bias
+        const h = this.pixelHash(x, Math.floor(y / 3), 111) * 0.72 + this.pixelHash(x, y, 113) * 0.28;
+        ctx.fillStyle = bark[Math.min(bark.length - 1, Math.floor(h * bark.length))];
         ctx.fillRect(x, y, 1, 1);
       }
     }
-    ctx.fillStyle = '#3b2914';
-    [2, 6, 10, 14].forEach(x => {
-      ctx.fillRect(x, 0, 1, 16);
-    });
     return (this.cache['oak_log_side'] = this.toThreeTexture(canvas));
   },
 
@@ -1810,10 +1813,13 @@ const TextureGenerator = {
   getOakLeaves() {
     if (this.cache['oak_leaves']) return this.cache['oak_leaves'];
     const { canvas, ctx } = this.createCanvas();
-    const leafColors = ['#3d7a22', '#4c942c', '#2e6118', '#5aa637'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = leafColors[Math.floor(Math.random() * leafColors.length)];
+        const h = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 121) * 0.6 + this.pixelHash(x, y, 123) * 0.4;
+        if (h < 0.22) ctx.fillStyle = '#1f4910';
+        else if (h < 0.50) ctx.fillStyle = '#36701e';
+        else if (h < 0.80) ctx.fillStyle = '#4a912b';
+        else ctx.fillStyle = '#60aa3a';
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -1823,19 +1829,28 @@ const TextureGenerator = {
   getOreTexture(key, speckColors) {
     if (this.cache[key]) return this.cache[key];
     const { canvas, ctx } = this.createCanvas();
-    const stoneColors = ['#7c7c7c', '#6d6d6d', '#8c8c8c', '#5e5e5e'];
-    for (let x = 0; x < 16; x++) {
-      for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = stoneColors[Math.floor(Math.random() * stoneColors.length)];
+    const stonePalette = ['#747474', '#7d7d7d', '#868686', '#6b6b6b', '#8f8f8f'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const band = this.pixelHash(Math.floor(x / 3), y, 41) * 0.7 + this.pixelHash(x, y, 43) * 0.3;
+        ctx.fillStyle = stonePalette[Math.min(stonePalette.length - 1, Math.floor(band * stonePalette.length))];
         ctx.fillRect(x, y, 1, 1);
       }
     }
-    const spots = [[3, 3], [10, 4], [6, 8], [11, 10], [3, 12], [8, 13]];
-    spots.forEach(([sx, sy], idx) => {
-      ctx.fillStyle = speckColors[idx % speckColors.length];
-      ctx.fillRect(sx, sy, 2, 2);
-      ctx.fillStyle = speckColors[(idx + 1) % speckColors.length];
-      ctx.fillRect(sx + 1, sy, 1, 1);
+    // Irregular vanilla-like ore clusters
+    const clusters = [
+      [[2, 3], [3, 3], [3, 4]],
+      [[9, 2], [10, 2], [10, 3], [11, 3]],
+      [[5, 7], [6, 7], [6, 8], [7, 8]],
+      [[11, 9], [12, 9], [12, 10]],
+      [[3, 11], [4, 11], [4, 12], [3, 12]],
+      [[8, 12], [9, 12], [9, 13]]
+    ];
+    clusters.forEach((pts, idx) => {
+      pts.forEach(([px, py], pi) => {
+        ctx.fillStyle = speckColors[(idx + pi) % speckColors.length];
+        ctx.fillRect(px, py, 1, 1);
+      });
     });
     return (this.cache[key] = this.toThreeTexture(canvas));
   },
@@ -1843,10 +1858,12 @@ const TextureGenerator = {
   getSand() {
     if (this.cache['sand']) return this.cache['sand'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#e2d49a', '#d8c888', '#ede1ae', '#cbb979'];
-    for (let x = 0; x < 16; x++) {
-      for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+    const palette = ['#dacb90', '#e3d59c', '#ede1ae', '#cfbf82'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        // Subtle wind-rippled horizontal wave bias
+        const ripple = this.pixelHash(Math.floor((x + y) / 3), y, 131) * 0.65 + this.pixelHash(x, y, 133) * 0.35;
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(ripple * palette.length))];
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -1856,10 +1873,11 @@ const TextureGenerator = {
   getBedrock() {
     if (this.cache['bedrock']) return this.cache['bedrock'];
     const { canvas, ctx } = this.createCanvas();
-    const colors = ['#2b2b2b', '#444444', '#1a1a1a', '#555555'];
+    const palette = ['#1b1b1b', '#2f2f2f', '#4a4a4a', '#636363'];
     for (let x = 0; x < 16; x++) {
       for (let y = 0; y < 16; y++) {
-        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+        const chunk = this.pixelHash(Math.floor(x / 2), Math.floor(y / 2), 141) * 0.7 + this.pixelHash(x, y, 143) * 0.3;
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(chunk * palette.length))];
         ctx.fillRect(x, y, 1, 1);
       }
     }
