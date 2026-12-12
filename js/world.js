@@ -445,6 +445,7 @@ class VoxelWorld {
 
   // Critical hit particles (Golden sparkle burst)
   spawnCritParticles(pos) {
+    if (window.BedwarsSettings && window.BedwarsSettings.data && window.BedwarsSettings.data.particlesEnabled === false) return;
     for (let i = 0; i < 8; i++) {
       const p = new THREE.Mesh(this.sharedParticleGeo, this.sharedCritMat);
       p.position.set(

@@ -13,7 +13,8 @@ class BedwarsSettingsManager {
       volume: 0.65,
       muted: false,
       crosshairStyle: 'classic',
-      particlesEnabled: true
+      particlesEnabled: true,
+      quality: 'medium'
     };
   }
 
@@ -63,8 +64,30 @@ class BedwarsSettingsManager {
       }
     }
 
-    // 3. Camera FOV if not zooming
-    if (window.player && window.player.camera && !window.player.isDrawingBow) {
+    // 3. Camera FOV & Quality preset (pixelRatio, draw distance, fog)
+    const qMap = {
+      low: { pixelRatio: 1.0, far: 160, fogNear: 40, fogFar: 150 },
+      medium: { pixelRatio: 1.25, far: 240, fogNear: 70, fogFar: 225 },
+      high: { pixelRatio: 1.5, far: 340, fogNear: 100, fogFar: 320 }
+    };
+    const qCfg = qMap[this.data.quality || 'medium'] || qMap.medium;
+
+    if (window.game) {
+      if (window.game.renderer) {
+        window.game.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qCfg.pixelRatio));
+      }
+      if (window.game.camera) {
+        window.game.camera.far = qCfg.far;
+        if (!window.player || !window.player.isDrawingBow) {
+          window.game.camera.fov = this.data.fov;
+        }
+        window.game.camera.updateProjectionMatrix();
+      }
+      if (window.game.scene && window.game.scene.fog) {
+        window.game.scene.fog.near = qCfg.fogNear;
+        window.game.scene.fog.far = qCfg.fogFar;
+      }
+    } else if (window.player && window.player.camera && !window.player.isDrawingBow) {
       window.player.camera.fov = this.data.fov;
       window.player.camera.updateProjectionMatrix();
     }
@@ -149,6 +172,15 @@ class BedwarsSettingsManager {
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;">🖥️ 画质与视距</span>
+          <select id="set-quality" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 10px;">
+            <option value="low" ${d.quality === 'low' ? 'selected' : ''}>流畅 (1.0x / 短视距)</option>
+            <option value="medium" ${(!d.quality || d.quality === 'medium') ? 'selected' : ''}>标准 (1.25x / 中视距)</option>
+            <option value="high" ${d.quality === 'high' ? 'selected' : ''}>高清 (1.5x / 远视距)</option>
+          </select>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
           <span style="font-size:13px;">✨ 粒子特效（关闭可提升帧率）</span>
           <input id="set-particles" type="checkbox" ${d.particlesEnabled ? 'checked' : ''} style="width:18px;height:18px;">
         </div>
@@ -178,6 +210,10 @@ class BedwarsSettingsManager {
     };
     document.getElementById('set-crosshair').onchange = e => {
       this.data.crosshairStyle = e.target.value;
+      this.save();
+    };
+    document.getElementById('set-quality').onchange = e => {
+      this.data.quality = e.target.value;
       this.save();
     };
     document.getElementById('set-particles').onchange = e => {

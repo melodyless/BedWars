@@ -2015,7 +2015,10 @@ class BedwarsGame {
         html += bossStatusHtml;
       }
 
-      teamsContainer.innerHTML = html;
+      if (teamsContainer && this._lastSbTeamsHtml !== html) {
+        this._lastSbTeamsHtml = html;
+        teamsContainer.innerHTML = html;
+      }
     }
   }
 

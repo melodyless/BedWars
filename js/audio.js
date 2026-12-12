@@ -256,6 +256,7 @@ class SoundManager {
   playBreak() {
     if (!this.ctx) return;
     this.resume();
+    if (this.throttle('break', 75)) return;
     const t = this.ctx.currentTime;
     const dest = this.getDest();
     if (!dest) return;
@@ -486,6 +487,7 @@ class SoundManager {
   playExplosion() {
     if (!this.ctx) return;
     this.resume();
+    if (this.throttle('explosion', 120)) return;
     const t = this.ctx.currentTime;
     const dest = this.getDest();
     if (!dest) return;

@@ -224,13 +224,15 @@ class ShopManager {
   }
 
   checkVillagerInteract(origin, dir) {
+    if (!this._tmpVPos) this._tmpVPos = new THREE.Vector3();
+    if (!this._tmpToV) this._tmpToV = new THREE.Vector3();
     for (const v of this.villagers) {
-      const vPos = new THREE.Vector3(v.x, v.y + 1, v.z);
-      const toV = new THREE.Vector3().subVectors(vPos, origin);
-      const dist = toV.length();
-      if (dist < 4.0) {
-        toV.normalize();
-        if (dir.dot(toV) > 0.8) {
+      this._tmpVPos.set(v.x, v.y + 1, v.z);
+      this._tmpToV.subVectors(this._tmpVPos, origin);
+      const dist = this._tmpToV.length();
+      if (dist < 4.0 && dist > 0.001) {
+        this._tmpToV.divideScalar(dist);
+        if (dir.dot(this._tmpToV) > 0.8) {
           return true;
         }
       }

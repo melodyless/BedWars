@@ -632,9 +632,13 @@
      */
     spawnHitSparks(world, pos, colorHex = 0xffffff) {
       if (!world || !world.scene || !world.particles) return;
+      if (window.BedwarsSettings && window.BedwarsSettings.data && window.BedwarsSettings.data.particlesEnabled === false) return;
 
-      const sparkGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
-      const sparkMat = new THREE.MeshBasicMaterial({ color: colorHex });
+      if (!this._sparkGeo) this._sparkGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+      if (!this._sparkMatCache) this._sparkMatCache = {};
+      if (!this._sparkMatCache[colorHex]) this._sparkMatCache[colorHex] = new THREE.MeshBasicMaterial({ color: colorHex });
+      const sparkGeo = this._sparkGeo;
+      const sparkMat = this._sparkMatCache[colorHex];
 
       for (let i = 0; i < 7; i++) {
         const sp = new THREE.Mesh(sparkGeo, sparkMat);
@@ -1262,16 +1266,18 @@
      */
     spawnSmashShockwave(world, pos) {
       if (!world || !world.scene || !world.particles) return;
+      if (window.BedwarsSettings && window.BedwarsSettings.data && window.BedwarsSettings.data.particlesEnabled === false) return;
 
-      // Heavy golden / cyan impact sparks
-      const sparkGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+      // Heavy golden / cyan impact sparks (reused shared geometry & materials)
+      if (!this._shockGeo) this._shockGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+      if (!this._sparkMatCache) this._sparkMatCache = {};
+      const sparkGeo = this._shockGeo;
       const sparkColors = [0x38bdf8, 0x0284c7, 0xfde047, 0xffffff];
 
       for (let i = 0; i < 28; i++) {
-        const mat = new THREE.MeshBasicMaterial({
-          color: sparkColors[Math.floor(Math.random() * sparkColors.length)]
-        });
-        const sp = new THREE.Mesh(sparkGeo, mat);
+        const col = sparkColors[i % sparkColors.length];
+        if (!this._sparkMatCache[col]) this._sparkMatCache[col] = new THREE.MeshBasicMaterial({ color: col });
+        const sp = new THREE.Mesh(sparkGeo, this._sparkMatCache[col]);
         sp.position.copy(pos).add(new THREE.Vector3(
           (Math.random() - 0.5) * 0.6,
           0.1 + Math.random() * 0.3,
