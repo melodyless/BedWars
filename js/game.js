@@ -468,7 +468,7 @@ class BedwarsGame {
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
     if (!isPvp && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
-      this.generatorManager.initSpawners(mode);
+      this.generatorManager.initSpawners(mode, mapType);
     }
 
     if (!this.shopManager) {

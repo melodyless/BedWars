@@ -100,12 +100,19 @@
       this.setBlock(cx + tx + 1, cy + 7, cz + tz, 'MOSSY_STONE_BRICK', false);
     });
 
-    // Walkable High-Ground Rampart Bridges (y+5) connecting towers
+    // Walkable High-Ground Rampart Bridges (y+5) connecting towers + 2nd-Floor Emerald Pedestals
     for (let i = -4; i <= 4; i++) {
       this.setBlock(cx + i, cy + 5, cz - 5, 'OAK_PLANKS', false);
       this.setBlock(cx + i, cy + 5, cz + 5, 'OAK_PLANKS', false);
       this.setBlock(cx - 5, cy + 5, cz + i, 'OAK_PLANKS', false);
       this.setBlock(cx + 5, cy + 5, cz + i, 'OAK_PLANKS', false);
+    }
+    this.setBlock(cx, cy + 6, cz + 5, 'EMERALD_BLOCK', false);
+    this.setBlock(cx, cy + 6, cz - 5, 'EMERALD_BLOCK', false);
+    // Stone Brick stairs climbing from courtyard to 2nd-floor rampart
+    for (let s = 1; s <= 4; s++) {
+      this.setBlock(cx - 5 + s, cy + s, cz + 4, 'STONE_BRICK', false);
+      this.setBlock(cx + 5 - s, cy + s, cz - 4, 'STONE_BRICK', false);
     }
   }
 
@@ -184,9 +191,10 @@
       }
     }
 
-    // Emerald generators on the Altar
+    // Emerald generators on the Altar (Ground + 2nd-Floor Summit)
     this.setBlock(cx, cy + 3, cz + 2, 'EMERALD_BLOCK', false);
     this.setBlock(cx, cy + 3, cz - 2, 'EMERALD_BLOCK', false);
+    this.setBlock(cx, cy + 4, cz, 'EMERALD_BLOCK', false);
 
     // 4 Obsidian Spires with Glowstone Beacons (y+6)
     const spires = [[-5, -5], [5, -5], [-5, 5], [5, 5]];
@@ -290,12 +298,23 @@
       }
       this.setBlock(cx + tx, cy + 6, cz + tz, 'OBSIDIAN', false);
     });
-    // Aerial Purpur Stepping Platforms at y+3 for Wind Charge / Mace play
+    // Aerial Purpur Stepping Platforms at y+3 + 2nd-Floor Sky-Deck at y+4
     const pads = [[0, 6], [0, -6], [6, 0], [-6, 0]];
     pads.forEach(([px, pz]) => {
       this.setBlock(cx + px, cy + 3, cz + pz, 'PURPUR', false);
       this.setBlock(cx + px + (px === 0 ? 1 : 0), cy + 3, cz + pz + (pz === 0 ? 1 : 0), 'PURPUR', false);
     });
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dz = -3; dz <= 3; dz++) {
+        if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) continue;
+        this.setBlock(cx + dx, cy + 4, cz + dz, 'PURPUR', false);
+      }
+    }
+    this.setBlock(cx + 3, cy + 5, cz, 'EMERALD_BLOCK', false);
+    this.setBlock(cx - 3, cy + 5, cz, 'EMERALD_BLOCK', false);
+    for (let s = 1; s <= 4; s++) {
+      this.setBlock(cx, cy + s, cz + 7 - s, 'PURPUR', false);
+    }
   }
 
   // Floating circular island generator with customized theme blocks & stalactite base
@@ -370,9 +389,13 @@
       }
     }
 
-    // Center Gold trophy monument
+    // Center Gold trophy monument + 2nd-Floor Gazebo Roof Emerald Pedestal & Stairs
     this.setBlock(cx, cy + 1, cz, 'GOLD_BLOCK', false);
     this.setBlock(cx, cy + 2, cz, 'GLOWSTONE', false);
+    this.setBlock(cx, cy + 6, cz, 'EMERALD_BLOCK', false);
+    for (let s = 1; s <= 5; s++) {
+      this.setBlock(cx + 4, cy + s, cz + 6 - s, 'OAK_PLANKS', false);
+    }
   }
 
   VoxelWorld.prototype.createThemedDiamondIsland = function (cx, cy, cz, radius = 7, theme = {}, mapType = 'boogie') {
@@ -461,6 +484,18 @@
       }
     }
     this.setBlock(0, 7, 0, 'GLOWSTONE', false);
+    // 2nd-Floor Glacier Balcony at y+4 with Packed Ice stairs
+    for (let bx = -3; bx <= 3; bx++) {
+      for (let bz = -3; bz <= 3; bz++) {
+        if (Math.abs(bx) === 0 && Math.abs(bz) === 0) continue;
+        this.setBlock(bx, 4, bz, 'PACKED_ICE', false);
+      }
+    }
+    this.setBlock(0, 5, 3, 'EMERALD_BLOCK', false);
+    this.setBlock(0, 5, -3, 'EMERALD_BLOCK', false);
+    for (let s = 1; s <= 4; s++) {
+      this.setBlock(4, s, 6 - s, 'PACKED_ICE', false);
+    }
 
     // Broken natural ice bridge stubs extending from mid toward bases/sides (leaving 6-block gaps)
     for (let i = 15; i <= 25; i++) {
@@ -523,6 +558,9 @@
     this.setBlock(0, 1, -7, 'EMERALD_BLOCK', false);
     this.setBlock(7, 1, 0, 'EMERALD_BLOCK', false);
     this.setBlock(-7, 1, 0, 'EMERALD_BLOCK', false);
+    // 2nd-Floor Pyramid Terrace Emeralds at y+5 (accessible via stepped pyramid shell)
+    this.setBlock(0, 5, 4, 'EMERALD_BLOCK', false);
+    this.setBlock(0, 5, -4, 'EMERALD_BLOCK', false);
 
     if (mode === '4teams') {
       buildDesertBase(56, 0, 'green');
@@ -566,11 +604,15 @@
     buildMushroomBase(0, 56, 'red');
     buildMushroomBase(0, -56, 'blue');
 
-    // Central Mycelium Island with Dual-Tier Giant Mushrooms
+    // Central Mycelium Island with Dual-Tier Giant Mushrooms + 2nd-Floor Canopy Emerald & Stairs
     this.createThemedIsland(0, 0, 0, 14, 'MYCELIUM', 'DIRT', 'STONE');
     this.createGiantMushroom(0, 0, 0, 6, 4);
     this.createGiantMushroom(-6, 0, -6, 4, 2);
     this.createGiantMushroom(6, 0, 6, 4, 2);
+    this.setBlock(0, 8, 0, 'EMERALD_BLOCK', false);
+    for (let s = 1; s <= 7; s++) {
+      this.setBlock(4, s, 8 - s, 'MUSHROOM_STEM', false);
+    }
     this.setBlock(0, 1, 7, 'EMERALD_BLOCK', false);
     this.setBlock(0, 1, -7, 'EMERALD_BLOCK', false);
     this.setBlock(7, 1, 0, 'EMERALD_BLOCK', false);

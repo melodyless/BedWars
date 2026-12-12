@@ -27,7 +27,7 @@ class GeneratorManager {
     };
   }
 
-  initSpawners(mode = '2teams') {
+  initSpawners(mode = '2teams', mapType = 'boogie') {
     this.clearAll();
     this.spawners = [
       // Red Base (Iron & Gold)
@@ -74,6 +74,21 @@ class GeneratorManager {
         { type: 'emerald', x: 7, y: 2.0, z: 0, interval: 15.0, timer: 0, max: 8 },
         { type: 'emerald', x: -7, y: 2.0, z: 0, interval: 15.0, timer: 0, max: 8 }
       );
+    }
+
+    // 2nd-Floor High-Ground Emerald Spawners (distinct per map!)
+    const upperEmeraldMap = {
+      boogie: [{ x: 0, y: 6.8, z: 0 }],
+      castle: [{ x: 0, y: 6.8, z: 5 }, { x: 0, y: 6.8, z: -5 }],
+      nether: [{ x: 0, y: 4.8, z: 0 }],
+      end: [{ x: 3, y: 5.8, z: 0 }, { x: -3, y: 5.8, z: 0 }],
+      ice: [{ x: 0, y: 5.8, z: 3 }, { x: 0, y: 5.8, z: -3 }],
+      desert: [{ x: 0, y: 5.8, z: 4 }, { x: 0, y: 5.8, z: -4 }],
+      mushroom: [{ x: 0, y: 8.8, z: 0 }]
+    };
+    const upperSpots = upperEmeraldMap[mapType] || upperEmeraldMap.boogie;
+    for (const spot of upperSpots) {
+      this.spawners.push({ type: 'emerald', floor: 2, x: spot.x, y: spot.y, z: spot.z, interval: 12.0, timer: 0, max: 6 });
     }
   }
 

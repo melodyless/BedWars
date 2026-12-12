@@ -1559,11 +1559,13 @@ class Bot {
     return nearest;
   }
 
-  // Find nearest emerald spawner in center island
+  // Find nearest emerald spawner in center island (prefer same elevation so bots don't stall under 2nd floor)
   findNearestEmeraldSpawner() {
     const gm = window.game ? (window.game.generatorManager || window.game.generators) : null;
     if (!gm || !gm.spawners) return null;
-    const spawners = gm.spawners.filter(s => s.type === 'emerald');
+    const allEmeralds = gm.spawners.filter(s => s.type === 'emerald');
+    const sameLevel = allEmeralds.filter(s => Math.abs(s.y - this.position.y) < 3.5);
+    const spawners = sameLevel.length > 0 ? sameLevel : allEmeralds;
     let nearest = null;
     let minDist = 9999;
     for (const s of spawners) {
