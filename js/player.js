@@ -219,6 +219,22 @@ class Player {
         const mace = window.WeaponModelBuilder ?
           window.WeaponModelBuilder.createMace() : null;
         if (mace) this.itemHolder.add(mace);
+      } else if (currentItem.id === 'knockback_stick' || currentItem.weaponType === 'knockback_stick') {
+        // 3D Enchanted Knockback Stick (slender wooden rod with glowing purple tip)
+        const stickGroup = new THREE.Group();
+        const rod = new THREE.Mesh(
+          new THREE.BoxGeometry(0.055, 0.52, 0.055),
+          new THREE.MeshLambertMaterial({ color: 0x8b5a2b, emissive: 0x2b1045, emissiveIntensity: 0.4 })
+        );
+        rod.position.y = 0.22;
+        const tip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.075, 0.09, 0.075),
+          new THREE.MeshBasicMaterial({ color: 0xc084fc })
+        );
+        tip.position.y = 0.46;
+        stickGroup.add(rod, tip);
+        stickGroup.rotation.x = -0.35;
+        this.itemHolder.add(stickGroup);
       } else {
         const isEnchanted = !!(window.game && window.game.teamUpgrades && window.game.teamUpgrades.red && window.game.teamUpgrades.red.sharpness > 0);
         const sword = window.WeaponModelBuilder ?

@@ -1615,10 +1615,14 @@ class Bot {
     if (curBx === destBx && curBz === destBz) return null;
 
     const hasFloorAt = (bx, bz) => {
-      return !!(this.world.getBlock(bx, 0, bz) ||
+      const floor = !!(this.world.getBlock(bx, 0, bz) ||
                 this.world.getBlock(bx, 1, bz) ||
                 this.world.getBlock(bx, -1, bz) ||
                 this.world.getBlock(bx, -2, bz));
+      if (!floor) return false;
+      // Avoid routing through 2-block-high solid monuments/walls on islands
+      if (this.world.getBlock(bx, 1, bz) && this.world.getBlock(bx, 2, bz)) return false;
+      return true;
     };
 
     if (!hasFloorAt(curBx, curBz)) {
@@ -1821,6 +1825,19 @@ class Bot {
         }
         return 'NO_WOOL';
       }
+    }
+
+    // If on solid ground and the 1-block cardinal step hits a 2-high wall/monument (e.g. Middle Island center),
+    // route around it via BFS or steer toward final target instead of slamming into the monument.
+    if (hasNextFloor && this.world.getBlock(nextBx, 1, nextBz) && this.world.getBlock(nextBx, 2, nextBz)) {
+      this.activeBridgeAxis = null;
+      const nextStep = this.findWalkablePathStep(curBx, curBz, Math.floor(navTargetX + 0.5), Math.floor(navTargetZ + 0.5));
+      if (nextStep) {
+        this.moveTo(nextStep.x, nextStep.z, bridgeSpeed);
+      } else {
+        this.moveTo(navTargetX, navTargetZ, bridgeSpeed);
+      }
+      return 'MOVING';
     }
 
     // Move centered along the bridge line
