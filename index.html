@@ -69,6 +69,7 @@
     <div id="hud">
       <!-- HUD Top Bar Actions -->
       <div id="hud-top-actions">
+        <button id="hud-cam-btn" class="hud-skin-btn" type="button" title="切换视角 (V / F5)">📷 第一人称 (V)</button>
         <button id="hud-skin-btn" class="hud-skin-btn" type="button" title="人机皮肤管理 (K)">🎭 皮肤管理 (K)</button>
         <button id="hud-team-btn" class="hud-team-btn" type="button" title="红队战术指挥 (T)">💬 队友战术 (T)</button>
         <button id="hud-backpack-btn" class="hud-backpack-btn" type="button" title="打开背包 (B/E)">🎒 背包 (B/E)</button>
@@ -429,6 +430,14 @@
               <span class="mode-name">🛏️ 起床4队双人 8人史诗</span>
               <span class="mode-desc">2v2v2v2 · 8人军团混战</span>
             </button>
+            <button class="mode-btn" data-mode="4teams" data-teamsize="4">
+              <span class="mode-name">🛏️ 起床4队4人 16人混战</span>
+              <span class="mode-desc">4v4v4v4 · 满编四队决战</span>
+            </button>
+            <button class="mode-btn" data-mode="2teams" data-teamsize="8">
+              <span class="mode-name">🛏️ 起床2队8人 8v8</span>
+              <span class="mode-desc">8v8 · 红蓝十六人军团</span>
+            </button>
             <button class="mode-btn" data-mode="school_br" data-teamsize="1">
               <span class="mode-name">🐔 校园吃鸡 16人混战</span>
               <span class="mode-desc">3层教学楼 · 操场搜箱角逐</span>
@@ -583,7 +592,7 @@
   <script src="js/world.js?v=20261212_03"></script>
   <script src="js/world_maps.js?v=20261212_04"></script>
   <script src="js/generators.js?v=20261212_04"></script>
-  <script src="js/player.js?v=20261212_03"></script>
+  <script src="js/player.js?v=20261212_05"></script>
   <script src="js/player_projectiles.js?v=20261212_02"></script>
   <script src="js/bot.js?v=20261212_04"></script>
   <script src="js/bot_nav.js?v=20261212_01"></script>
@@ -595,6 +604,6 @@
   <script src="js/touch.js?v=20261129_05"></script>
   <script src="js/stats.js?v=20261206_01"></script>
   <script src="js/settings.js?v=20261212_01"></script>
-  <script src="js/game.js?v=20261212_04"></script>
+  <script src="js/game.js?v=20261212_05"></script>
 </body>
 </html>

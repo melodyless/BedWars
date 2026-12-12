@@ -100,6 +100,13 @@ class Player {
     this.swingProgress = 0;
     this.bobbingTimer = 0;
 
+    // Camera Perspective Mode: 0 = First-Person, 1 = Third-Person Back, 2 = Third-Person Front
+    this.cameraMode = 0;
+    this.bodyGroup = null;
+    this.bodyLimbs = null;
+    this._camLookTarget = new THREE.Vector3();
+    this._camRayDir = new THREE.Vector3();
+
     // Mining / Block Breaking & Placing
     this.isMining = false;
     this.miningBlock = null;
@@ -114,6 +121,7 @@ class Player {
     this.bowDrawTime = 0;
 
     this.initHandModel();
+    this.initBodyModel();
     this.bindEvents();
     this.initBackpackUI();
     this.initChestUI();
@@ -145,6 +153,53 @@ class Player {
     this.handGroup.add(this.itemHolder);
 
     this.updateHeldItemVisual();
+  }
+
+  initBodyModel() {
+    if (!this.scene) return;
+    this.bodyGroup = new THREE.Group();
+    this.bodyGroup.visible = false;
+
+    const mats = (window.SkinManager && typeof window.SkinManager.getBotMaterials === 'function')
+      ? window.SkinManager.getBotMaterials('player', 'red')
+      : null;
+    const fallbackMat = new THREE.MeshLambertMaterial({ color: 0xd32f2f });
+    const headMat = (mats && mats.head) ? mats.head : fallbackMat;
+    const bodyMat = (mats && mats.body) ? mats.body : fallbackMat;
+    const armMat = (mats && mats.rightArm) ? mats.rightArm : fallbackMat;
+    const legMat = (mats && mats.rightLeg) ? mats.rightLeg : fallbackMat;
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), headMat);
+    head.position.set(0, 1.56, 0);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.72, 0.26), bodyMat);
+    torso.position.set(0, 0.96, 0);
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.7, 0.22), armMat);
+    leftArm.position.set(-0.37, 0.96, 0);
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.7, 0.22), armMat);
+    rightArm.position.set(0.37, 0.96, 0);
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), legMat);
+    leftLeg.position.set(-0.13, 0.34, 0);
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), legMat);
+    rightLeg.position.set(0.13, 0.34, 0);
+
+    this.bodyGroup.add(head, torso, leftArm, rightArm, leftLeg, rightLeg);
+    this.bodyLimbs = { head, torso, leftArm, rightArm, leftLeg, rightLeg };
+    this.scene.add(this.bodyGroup);
+  }
+
+  cycleCameraMode() {
+    this.cameraMode = (this.cameraMode + 1) % 3;
+    const isFirstPerson = (this.cameraMode === 0);
+    if (this.handGroup) this.handGroup.visible = isFirstPerson;
+    if (this.bodyGroup) this.bodyGroup.visible = !isFirstPerson;
+
+    const labels = ['第一人称', '第三人称(后)', '第三人称(前)'];
+    const camBtn = document.getElementById('hud-cam-btn');
+    if (camBtn) camBtn.innerText = `📷 ${labels[this.cameraMode]} (V)`;
+    if (window.game) {
+      window.game.addChatMessage(`§e[视角切换] 已切换为 §b${labels[this.cameraMode]}视角`);
+    }
+    return this.cameraMode;
   }
 
   updateHeldItemVisual() {
@@ -284,6 +339,12 @@ class Player {
 
       if (e.code === 'KeyQ') {
         this.dropItem();
+        return;
+      }
+
+      if (e.code === 'KeyV' || e.code === 'F5') {
+        e.preventDefault();
+        this.cycleCameraMode();
         return;
       }
 
@@ -550,6 +611,14 @@ class Player {
     window.addEventListener('mouseup', this._onMouseUp);
     window.addEventListener('contextmenu', this._onContextMenu);
     document.addEventListener('pointerlockchange', this._onPointerLockChange);
+    const camBtn = document.getElementById('hud-cam-btn');
+    if (camBtn) {
+      this._onCamBtnClick = (e) => {
+        e.stopPropagation();
+        this.cycleCameraMode();
+      };
+      camBtn.addEventListener('click', this._onCamBtnClick);
+    }
   }
 
   destroy() {
@@ -564,6 +633,14 @@ class Player {
 
     if (this.handGroup && this.camera) {
       this.camera.remove(this.handGroup);
+    }
+    if (this.bodyGroup && this.scene) {
+      this.scene.remove(this.bodyGroup);
+      this.bodyGroup = null;
+    }
+    const camBtn = document.getElementById('hud-cam-btn');
+    if (camBtn && this._onCamBtnClick) {
+      camBtn.removeEventListener('click', this._onCamBtnClick);
     }
   }
 
@@ -2127,15 +2204,59 @@ class Player {
     const targetEye = this.keys.sneak ? this.sneakEyeHeight : this.standEyeHeight;
     this.eyeHeight = THREE.MathUtils.lerp(this.eyeHeight, targetEye, dt * 16.0);
 
-    this.camera.position.set(
-      this.position.x,
-      this.position.y + this.eyeHeight,
-      this.position.z
-    );
+    const eyeX = this.position.x;
+    const eyeY = this.position.y + this.eyeHeight;
+    const eyeZ = this.position.z;
 
-    this.camera.rotation.order = 'YXZ';
-    this.camera.rotation.y = this.yaw;
-    this.camera.rotation.x = this.pitch;
+    if (this.bodyGroup) {
+      this.bodyGroup.visible = (this.cameraMode !== 0) && !this.isDead && !this.isInvisible;
+      if (this.bodyGroup.visible) {
+        this.bodyGroup.position.set(this.position.x, this.position.y, this.position.z);
+        this.bodyGroup.rotation.y = this.yaw + Math.PI;
+        if (this.bodyLimbs) {
+          const moveSpd = Math.hypot(this.velocity.x, this.velocity.z);
+          const swing = moveSpd > 0.4 ? Math.sin(this.bobbingTimer * 1.1) * 0.55 : 0;
+          this.bodyLimbs.leftLeg.rotation.x = swing;
+          this.bodyLimbs.rightLeg.rotation.x = -swing;
+          this.bodyLimbs.leftArm.rotation.x = -swing * 0.7;
+          this.bodyLimbs.rightArm.rotation.x = swing * 0.7;
+          this.bodyLimbs.head.rotation.x = -this.pitch * 0.65;
+        }
+      }
+    }
+
+    if (this.cameraMode === 0) {
+      this.camera.position.set(eyeX, eyeY, eyeZ);
+      this.camera.rotation.order = 'YXZ';
+      this.camera.rotation.y = this.yaw;
+      this.camera.rotation.x = this.pitch;
+      this.camera.rotation.z = 0;
+    } else {
+      const sign = (this.cameraMode === 1) ? 1 : -1;
+      const cosP = Math.cos(this.pitch);
+      this._camRayDir.set(
+        Math.sin(this.yaw) * cosP * sign,
+        -Math.sin(this.pitch) * sign,
+        Math.cos(this.yaw) * cosP * sign
+      ).normalize();
+
+      let camDist = 3.8;
+      if (this.world && typeof this.world.raycast === 'function') {
+        this._camLookTarget.set(eyeX, eyeY, eyeZ);
+        const hit = this.world.raycast(this._camLookTarget, this._camRayDir, camDist);
+        if (hit && hit.hit && hit.distance > 0.4) {
+          camDist = Math.max(0.5, hit.distance - 0.35);
+        }
+      }
+
+      this.camera.position.set(
+        eyeX + this._camRayDir.x * camDist,
+        eyeY + this._camRayDir.y * camDist,
+        eyeZ + this._camRayDir.z * camDist
+      );
+      this._camLookTarget.set(eyeX, eyeY, eyeZ);
+      this.camera.lookAt(this._camLookTarget);
+    }
   }
 
   hasGroundBelow(posX, posZ) {

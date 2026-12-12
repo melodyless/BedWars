@@ -246,9 +246,13 @@ class BedwarsGame {
     } else if (this.selectedMode === 'skywars_4p') {
       modeName = '🏝️ 空岛战争 4人混战';
     } else if (this.selectedMode === '4teams') {
-      modeName = (this.selectedTeamSize === 2 ? '四队双人 2v2v2v2' : '四队单挑 1v1v1v1');
+      if (this.selectedTeamSize === 4) modeName = '四队四人 4v4v4v4';
+      else if (this.selectedTeamSize === 2) modeName = '四队双人 2v2v2v2';
+      else modeName = '四队单挑 1v1v1v1';
     } else {
-      modeName = (this.selectedTeamSize === 2 ? '双人配合 2v2' : '经典单挑 1v1');
+      if (this.selectedTeamSize === 8) modeName = '双队八人 8v8';
+      else if (this.selectedTeamSize === 2) modeName = '双人配合 2v2';
+      else modeName = '经典单挑 1v1';
     }
     const mapName = (this.mapThemes[this.selectedMap] && this.mapThemes[this.selectedMap].name) || '布吉浮岛';
     const diffMap = {
@@ -786,75 +790,60 @@ class BedwarsGame {
       }
     } else if (mode === '4teams') {
       this.teams = ['red', 'blue', 'green', 'yellow'];
-
-      if (teamSize === 1) {
-        // 4 teams, 1 player per team
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'blue_1', name: '蓝队人机', team: 'blue', difficulty,
-          spawnPos: { x: 0, y: 0.6, z: -56 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'green_1', name: '绿队人机', team: 'green', difficulty,
-          spawnPos: { x: 56, y: 0.6, z: 0 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'yellow_1', name: '黄队人机', team: 'yellow', difficulty,
-          spawnPos: { x: -56, y: 0.6, z: 0 }
-        }));
-      } else {
-        // 4 teams, 2 players per team (Player + 1 Red Teammate vs 2 Blue vs 2 Green vs 2 Yellow)
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'red_mate', name: '红队队友', team: 'red', difficulty,
-          spawnPos: { x: 2, y: 0.6, z: 56 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'blue_1', name: '蓝队 1号', team: 'blue', difficulty,
-          spawnPos: { x: -2, y: 0.6, z: -56 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'blue_2', name: '蓝队 2号', team: 'blue', difficulty,
-          spawnPos: { x: 2, y: 0.6, z: -56 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'green_1', name: '绿队 1号', team: 'green', difficulty,
-          spawnPos: { x: 56, y: 0.6, z: -2 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'green_2', name: '绿队 2号', team: 'green', difficulty,
-          spawnPos: { x: 56, y: 0.6, z: 2 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'yellow_1', name: '黄队 1号', team: 'yellow', difficulty,
-          spawnPos: { x: -56, y: 0.6, z: -2 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'yellow_2', name: '黄队 2号', team: 'yellow', difficulty,
-          spawnPos: { x: -56, y: 0.6, z: 2 }
-        }));
+      const teamBases = {
+        red: { label: '红队', x: 0, z: 56 },
+        blue: { label: '蓝队', x: 0, z: -56 },
+        green: { label: '绿队', x: 56, z: 0 },
+        yellow: { label: '黄队', x: -56, z: 0 }
+      };
+      const archetypes = ['rusher', 'defender', 'collector'];
+      for (const t of this.teams) {
+        const count = (t === 'red') ? Math.max(0, teamSize - 1) : teamSize;
+        const base = teamBases[t];
+        for (let i = 0; i < count; i++) {
+          const offsetAngle = (i / Math.max(1, count)) * Math.PI * 2;
+          const spread = count > 1 ? 2.2 : 0;
+          const ox = Math.cos(offsetAngle) * spread;
+          const oz = Math.sin(offsetAngle) * spread;
+          const botId = (t === 'red' && i === 0) ? 'red_mate' : `${t}_${i + 1}`;
+          const botName = (t === 'red')
+            ? (count === 1 ? '红队队友' : `红队队友 ${i + 1}号`)
+            : (count === 1 ? `${base.label}人机` : `${base.label} ${i + 1}号`);
+          this.bots.push(new Bot(this.scene, this.world, {
+            id: botId,
+            name: botName,
+            team: t,
+            difficulty,
+            archetype: archetypes[i % archetypes.length],
+            spawnPos: { x: base.x + ox, y: 0.6, z: base.z + oz }
+          }));
+        }
       }
     } else {
-      // 2 Teams Mode (Red vs Blue)
+      // 2 Teams Mode (Red vs Blue: 1v1, 2v2, 8v8)
       this.teams = ['red', 'blue'];
-
-      if (teamSize === 1) {
-        // 1v1
+      const archetypes = ['rusher', 'defender', 'collector'];
+      const redCount = Math.max(0, teamSize - 1);
+      for (let i = 0; i < redCount; i++) {
+        const ox = (i - (redCount - 1) / 2) * 1.6;
         this.bots.push(new Bot(this.scene, this.world, {
-          id: 'blue_1', name: '蓝队人机', team: 'blue', difficulty,
-          spawnPos: { x: 0, y: 0.6, z: -56 }
+          id: i === 0 ? 'red_mate' : `red_mate_${i + 1}`,
+          name: redCount === 1 ? '红队队友' : `红队队友 ${i + 1}号`,
+          team: 'red',
+          difficulty,
+          archetype: archetypes[i % archetypes.length],
+          spawnPos: { x: 2 + ox * 0.5, y: 0.6, z: 56 + (i % 2 === 0 ? 0 : 1.5) }
         }));
-      } else {
-        // 2v2 (Player + Red teammate vs 2 Blue bots)
+      }
+      for (let i = 0; i < teamSize; i++) {
+        const ox = (i - (teamSize - 1) / 2) * 1.4;
         this.bots.push(new Bot(this.scene, this.world, {
-          id: 'red_mate', name: '红队队友', team: 'red', difficulty,
-          spawnPos: { x: 2, y: 0.6, z: 56 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'blue_1', name: '蓝队 1号', team: 'blue', difficulty,
-          spawnPos: { x: -2, y: 0.6, z: -56 }
-        }));
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: 'blue_2', name: '蓝队 2号', team: 'blue', difficulty,
-          spawnPos: { x: 2, y: 0.6, z: -56 }
+          id: `blue_${i + 1}`,
+          name: teamSize === 1 ? '蓝队人机' : `蓝队 ${i + 1}号`,
+          team: 'blue',
+          difficulty,
+          archetype: archetypes[i % archetypes.length],
+          spawnPos: { x: ox, y: 0.6, z: -56 - (i % 2 === 0 ? 0 : 1.5) }
         }));
       }
     }
