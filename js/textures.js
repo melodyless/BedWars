@@ -1076,9 +1076,103 @@ const TextureGenerator = {
         ctx.fillRect(22, 13, 6, 4);
         break;
       }
-      default:
+      case 'knockback_stick':
+        // Diagonal wooden stick with purple/gold enchantment glint
+        ctx.fillStyle = '#451a03';
+        for (let i = 0; i < 18; i++) ctx.fillRect(6 + i, 24 - i, 3, 3);
+        ctx.fillStyle = '#b45309';
+        for (let i = 1; i < 17; i++) ctx.fillRect(6 + i, 24 - i, 2, 2);
+        ctx.fillStyle = '#c084fc';
+        ctx.fillRect(20, 6, 5, 5);
+        ctx.fillStyle = '#f0abfc';
+        ctx.fillRect(21, 7, 3, 3);
+        break;
+      case 'magic_milk':
+        // Vanilla Milk Bucket
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(8, 10, 16, 16);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(9, 11, 14, 14);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(10, 10, 12, 8);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(12, 6, 8, 3);
+        break;
+      case 'portable_shop':
+        // Emerald Villager Charm / Chest Bag
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(6, 9, 20, 16);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(7, 10, 18, 14);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(12, 13, 8, 8);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.fillRect(14, 15, 4, 4);
+        break;
+      case 'popup_tower':
+        // Red Wool Fortress Tower Icon
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(7, 7, 18, 19);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(8, 10, 16, 15);
+        ctx.fillRect(7, 7, 4, 4);
+        ctx.fillRect(14, 7, 4, 4);
+        ctx.fillRect(21, 7, 4, 4);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(13, 18, 6, 7);
+        break;
+      case 'tnt':
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(5, 5, 22, 22);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(5, 12, 22, 8);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(8, 14, 3, 4);
+        ctx.fillRect(14, 14, 4, 4);
+        ctx.fillRect(21, 14, 3, 4);
+        break;
+      case 'bridge_egg':
+        ctx.fillStyle = '#d6d3d1';
+        ctx.fillRect(10, 7, 12, 18);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(11, 8, 10, 16);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(13, 11, 4, 4);
+        break;
+      case 'tracker':
+        // Compass
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(7, 7, 18, 18);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(9, 9, 14, 14);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(15, 10, 3, 6);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(15, 16, 3, 6);
+        break;
+      case 'guardian_egg':
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(10, 7, 12, 18);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(11, 8, 10, 16);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(12, 12, 3, 3);
+        ctx.fillRect(17, 16, 3, 3);
+        break;
+      case 'blast_glass':
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(5, 5, 22, 22);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(7, 7, 18, 18);
         ctx.fillStyle = '#ffffff';
+        ctx.fillRect(9, 9, 5, 2);
+        ctx.fillRect(9, 9, 2, 5);
+        break;
+      default:
+        ctx.fillStyle = '#64748b';
         ctx.fillRect(6, 6, 20, 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(8, 8, 16, 16);
     }
     return canvas.toDataURL();
   },

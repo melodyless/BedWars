@@ -785,10 +785,10 @@ class Player {
       }
 
       this.lastAttackTime = performance.now();
-      const kbDir = (held && held.id === 'knockback_stick') ? dir.clone().multiplyScalar(3.2) : dir;
+      const isKbStick = (held && held.id === 'knockback_stick');
+      const kbDir = isKbStick ? dir.clone().multiplyScalar(5.0) : dir;
       closestBot.takeDamage(dmg, kbDir, '玩家');
-      if (held && held.id === 'knockback_stick') {
-        closestBot.velocity.y = Math.max(closestBot.velocity.y || 0, 5.2);
+      if (isKbStick) {
         if (window.soundManager && typeof window.soundManager.playDing === 'function') {
           window.soundManager.playDing(980);
         }

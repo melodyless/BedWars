@@ -1122,11 +1122,13 @@ class Bot {
     this.flashMeshColor(this.rightLeg, 0xff3333);
     setTimeout(() => this.updateEquipmentVisuals(), 150);
 
-    // Apply Knockback (moderate, not overwhelming)
+    // Apply Knockback (respect magnitude for Knockback Stick / Punch Bow + brief air-control stun)
     if (knockbackDir) {
+      const kbMag = Math.hypot(knockbackDir.x, knockbackDir.z);
       this.velocity.x += knockbackDir.x * 4.5;
-      this.velocity.y = 3.0;
+      this.velocity.y = Math.max(this.velocity.y || 0, kbMag > 1.5 ? 7.6 : 3.2);
       this.velocity.z += knockbackDir.z * 4.5;
+      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, kbMag > 1.5 ? 0.72 : 0.22);
     }
 
     // Retaliate into COMBAT mode immediately
@@ -1240,6 +1242,7 @@ class Bot {
     this.fireballCooldown = Math.max(0, this.fireballCooldown - dt);
     this.bowCooldown = Math.max(0, this.bowCooldown - dt);
     this.wTapTimer = Math.max(0, this.wTapTimer - dt);
+    this.knockbackStunTimer = Math.max(0, (this.knockbackStunTimer || 0) - dt);
     if (this.shareCooldown > 0) this.shareCooldown -= dt;
     if (this.patrolTimer > 0) this.patrolTimer -= dt;
 
@@ -3055,8 +3058,10 @@ class Bot {
           const moveVx = (dirX * forwardWeight + perpX * this.strafeDir * strafeWeight) * this.sprintSpeed;
           const moveVz = (dirZ * forwardWeight + perpZ * this.strafeDir * strafeWeight) * this.sprintSpeed;
 
-          this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveVx, dt * 10.0);
-          this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveVz, dt * 10.0);
+          if (!(this.knockbackStunTimer > 0)) {
+            this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveVx, dt * 10.0);
+            this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveVz, dt * 10.0);
+          }
           this.targetYaw = Math.atan2(dx, dz);
         }
 

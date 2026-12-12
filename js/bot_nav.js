@@ -129,6 +129,7 @@
   };
 
   Bot.prototype.moveTo = function (targetX, targetZ, moveSpeed) {
+    if (this.knockbackStunTimer > 0) return;
     const dx = targetX - this.position.x;
     const dz = targetZ - this.position.z;
     const dist = Math.hypot(dx, dz);
