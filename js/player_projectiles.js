@@ -366,4 +366,43 @@
     };
     requestAnimationFrame(tickGuardian);
   };
+
+  Player.prototype.buildPopupTower = function (origin, dir) {
+    const ray = this.world.raycast(origin, dir, 5.5);
+    const cx = (ray.hit && ray.placePos) ? ray.placePos.x : Math.round(this.position.x + dir.x * 2.5);
+    const cy = (ray.hit && ray.placePos) ? ray.placePos.y : Math.round(this.position.y);
+    const cz = (ray.hit && ray.placePos) ? ray.placePos.z : Math.round(this.position.z + dir.z * 2.5);
+
+    const facingZ = Math.abs(dir.z) >= Math.abs(dir.x);
+    const doorSign = facingZ ? (dir.z >= 0 ? -1 : 1) : (dir.x >= 0 ? -1 : 1);
+
+    let placed = 0;
+    for (let y = 0; y < 4; y++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const isShell = Math.abs(ox) === 1 || Math.abs(oz) === 1;
+          const isDoor = y <= 1 && (facingZ ? (ox === 0 && oz === doorSign) : (oz === 0 && ox === doorSign));
+          const isCrenel = (y === 3) && (ox === 0 || oz === 0) && !(ox === 0 && oz === 0);
+          if ((!isShell && y < 3) || isDoor || isCrenel) continue;
+
+          const bx = cx + ox;
+          const by = cy + y;
+          const bz = cz + oz;
+          const existing = this.world.getBlock(bx, by, bz);
+          if (!existing) {
+            this.world.setBlock(bx, by, bz, 'RED_WOOL', true);
+            placed++;
+          }
+        }
+      }
+    }
+
+    if (window.soundManager && typeof window.soundManager.playPlace === 'function') {
+      window.soundManager.playPlace();
+    }
+    if (window.game) {
+      window.game.addChatMessage(`§c[速建防御塔] §f瞬间筑起一座羊毛碉堡 (${placed} 块)！`);
+    }
+    return placed;
+  };
 })();

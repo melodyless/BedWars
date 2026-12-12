@@ -468,6 +468,7 @@ class BedwarsGame {
     this.diamondTier = 1;
     this.emeraldTier = 1;
     this.suddenDeathTick = 0;
+    this.playerKillstreak = 0;
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
@@ -1391,6 +1392,27 @@ class BedwarsGame {
     this.addChatMessage('§6★ 【生存战争】5分钟发育阶段结束！全员已分为 §c红 §9蓝 §a绿 §e黄 §64支4人小队传送进入高空决斗场！');
     this.addChatMessage('§e决斗场内无法复活，最后存活下来的一组获得最终胜利！');
     this.updateScoreboard();
+  }
+
+  onPlayerKillBot(bot) {
+    this.playerKillstreak = (this.playerKillstreak || 0) + 1;
+    const streak = this.playerKillstreak;
+    if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+      window.soundManager.playDing(720 + Math.min(streak, 6) * 110);
+    }
+    if (bot && bot.position && window.WeaponModelBuilder && typeof window.WeaponModelBuilder.spawnHitSparks === 'function') {
+      const colors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0xa855f7];
+      window.WeaponModelBuilder.spawnHitSparks(this.world, bot.position, colors[streak % colors.length]);
+    }
+    if (streak === 2) {
+      this.addChatMessage('§e🔥 [连杀播报] 玩家完成 §6双杀 (Double Kill)§e！');
+    } else if (streak === 3) {
+      this.addChatMessage('§6🔥 [连杀播报] 玩家完成 §c三杀 (Triple Kill)§6！势不可挡！');
+    } else if (streak === 4) {
+      this.addChatMessage('§c🔥 [连杀播报] 玩家完成 §d四杀 (Quadra Kill)§c！主宰战场！');
+    } else if (streak >= 5) {
+      this.addChatMessage(`§d★ [超神连杀] 玩家已达 §b${streak} 连杀§d！无人能挡！`);
+    }
   }
 
   onFinalKill(team, bot, killer = null) {

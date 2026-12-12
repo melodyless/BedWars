@@ -1153,6 +1153,9 @@ class Bot {
       window.game.addChatMessage(`${myTeam.prefix}${this.name} 掉进了虚空！`);
     } else {
       window.game.addChatMessage(`${myTeam.prefix}${this.name} 被 §f${killer} §r击杀了！`);
+      if (window.game && typeof window.game.onPlayerKillBot === 'function' && killer && killer.includes('玩家')) {
+        window.game.onPlayerKillBot(this);
+      }
     }
 
     // In Gun Battle: 3s respawn at team base and return to zone capture

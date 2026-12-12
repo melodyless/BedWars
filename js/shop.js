@@ -25,6 +25,7 @@ class ShopManager {
         { id: 'sword_stone', name: '石剑', type: 'weapon', damage: 5, currency: 'iron', price: 10 },
         { id: 'sword_iron', name: '铁剑', type: 'weapon', damage: 6, currency: 'gold', price: 7 },
         { id: 'sword_diamond', name: '钻石剑', type: 'weapon', damage: 7, currency: 'emerald', price: 4 },
+        { id: 'knockback_stick', name: '击退棒 (击退 II)', type: 'weapon', weaponType: 'knockback_stick', damage: 2, currency: 'gold', price: 5, desc: '自带超强击退 II，一棒将敌人轰入虚空！' },
         { id: 'mace', name: '重锤 (高空砸下每格+6伤)', type: 'weapon', weaponType: 'mace', damage: 6, currency: 'emerald', price: 10, desc: '下落砸击时每高1格额外造成6点粉碎伤害，且下落砸中时完全免疫摔落伤害！' },
         { id: 'bow_normal', name: '木弓', type: 'bow', bowType: 'normal', currency: 'gold', price: 12 },
         { id: 'bow_power', name: '力量弓 (增伤)', type: 'bow', bowType: 'power', currency: 'gold', price: 20 },
@@ -59,6 +60,8 @@ class ShopManager {
         { id: 'bridge_egg', name: '搭桥蛋', type: 'utility', count: 1, currency: 'emerald', price: 2, desc: '投掷后沿飞行轨迹自动铺设羊毛桥梁！' },
         { id: 'tracker', name: '追踪指南针', type: 'utility', count: 1, currency: 'emerald', price: 2, desc: '右键探测并指示最近敌人的方位与距离！' },
         { id: 'guardian_egg', name: '铁傀儡守卫蛋', type: 'utility', count: 1, currency: 'iron', price: 120, desc: '右键召唤友方铁傀儡守卫，自动攻击靠近基地的敌人！' },
+        { id: 'portable_shop', name: '便携商店 (随身购买)', type: 'utility', count: 1, currency: 'iron', price: 24, desc: '右键随时随地打开商店购买装备，无需跑回基地！' },
+        { id: 'popup_tower', name: '速建防御塔 (3x3碉堡)', type: 'utility', count: 1, currency: 'iron', price: 24, desc: '右键放置瞬间筑起红队羊毛防御碉堡，抢占高地挡箭！' },
         { id: 'ender_pearl', name: '末影珍珠', type: 'utility', count: 1, currency: 'emerald', price: 4 }
       ],
       upgrades: [

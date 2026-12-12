@@ -785,7 +785,14 @@ class Player {
       }
 
       this.lastAttackTime = performance.now();
-      closestBot.takeDamage(dmg, dir, '玩家');
+      const kbDir = (held && held.id === 'knockback_stick') ? dir.clone().multiplyScalar(3.2) : dir;
+      closestBot.takeDamage(dmg, kbDir, '玩家');
+      if (held && held.id === 'knockback_stick') {
+        closestBot.velocity.y = Math.max(closestBot.velocity.y || 0, 5.2);
+        if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+          window.soundManager.playDing(980);
+        }
+      }
       return;
     }
 
@@ -952,6 +959,8 @@ class Player {
     const isBridgeEgg = currentItem.id === 'bridge_egg';
     const isTracker = currentItem.id === 'tracker';
     const isGuardianEgg = currentItem.id === 'guardian_egg';
+    const isPortableShop = currentItem.id === 'portable_shop';
+    const isPopupTower = currentItem.id === 'popup_tower';
 
     if (isPotion) {
       this.drinkPotion(currentItem, 'hotbar', this.selectedSlot);
@@ -1015,6 +1024,19 @@ class Player {
     } else if (isGuardianEgg) {
       this.consumeHeldItem();
       this.spawnGuardian(origin, dir);
+      return;
+    } else if (isPortableShop) {
+      this.consumeHeldItem();
+      if (window.shopManager && typeof window.shopManager.openShop === 'function') {
+        window.shopManager.openShop();
+      }
+      if (window.game) window.game.addChatMessage('§e[便携商店] 已展开随身商店！');
+      return;
+    } else if (isPopupTower) {
+      this.consumeHeldItem();
+      if (typeof this.buildPopupTower === 'function') {
+        this.buildPopupTower(origin, dir);
+      }
       return;
     }
 
@@ -1842,7 +1864,8 @@ class Player {
     }
     this.stopMining();
     if (this.backpackIsOpen) this.closeBackpack();
-    this.effects = { speed: 0, jump: 0, invisibility: 0, regen: 0 };
+    this.effects = { speed: 0, jump: 0, invisibility: 0, regen: 0, milk: 0 };
+    if (window.game) window.game.playerKillstreak = 0;
     this.isInvisible = false;
     if (this.handMesh && this.handMesh.material) {
       this.handMesh.material.transparent = false;
