@@ -87,6 +87,13 @@ class TeammateManager {
             this.toggleModal();
           }
         }
+      } else if (e.code === 'KeyG' || e.key === 'g' || e.key === 'G') {
+        if (!isInputActive && !this.isOpen) {
+          if (window.game && window.game.isGameRunning) {
+            e.preventDefault();
+            this.cycleQuickOrder();
+          }
+        }
       }
     });
 
@@ -350,6 +357,19 @@ class TeammateManager {
         card.classList.remove('active');
       }
     });
+  }
+
+  cycleQuickOrder() {
+    const orderList = ['DEFEND_BED', 'GATHER_RESOURCES', 'ATTACK_BED', 'FOLLOW'];
+    const mate = this.getTeammate();
+    if (!mate) {
+      this.summonTeammate();
+      return 'SUMMON';
+    }
+    const curIdx = orderList.indexOf(mate.tacticalRole);
+    const nextRole = orderList[(curIdx + 1) % orderList.length];
+    this.setRole(nextRole);
+    return nextRole;
   }
 
   setRole(role) {

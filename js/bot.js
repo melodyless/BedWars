@@ -142,6 +142,8 @@ class Bot {
 
     // Tactical Role for Teammates: 'AUTO', 'DEFEND_BED', 'GATHER_RESOURCES', 'ATTACK_BED', 'FOLLOW'
     this.tacticalRole = config.tacticalRole || 'AUTO';
+    // Bot Personality Archetype: 'rusher', 'defender', 'collector'
+    this.archetype = config.archetype || ['rusher', 'defender', 'collector'][Math.floor(Math.random() * 3)];
     this.shareCooldown = 0;
     this.patrolTimer = 0;
     this.patrolTarget = 'bed';
@@ -2035,14 +2037,24 @@ class Bot {
     const hasEnemyBed = !!this.findTargetBed();
 
     const roll = Math.random();
-    // High priority to rush diamonds when team upgrades are still missing!
-    if ((needSharpness || needProtection) && roll < 0.60) {
+    const arch = this.archetype || 'collector';
+    // Personality Archetype decision weighting
+    if (arch === 'rusher' && hasEnemyBed && this.woolCount >= 12 && roll < 0.72) {
+      this.state = 'BRIDGE';
+      this.stateTimer = 0;
+      if (Math.random() < 0.35) {
+        window.game.addChatMessage(`${prefix}[${this.name}] (突击型) 快速搭路直扑敌方床位！`);
+      }
+    } else if (arch === 'defender' && this.world.bedStatus[this.team] && roll < 0.48) {
+      this.state = 'PATROL_BASE';
+      this.stateTimer = 0;
+    } else if ((needSharpness || needProtection) && roll < (arch === 'collector' ? 0.75 : 0.55)) {
       this.state = 'GATHER_DIAMOND';
       this.stateTimer = 0;
       if (Math.random() < 0.35) {
         window.game.addChatMessage(`${prefix}[${this.name}] 前往钻石岛收集钻石！`);
       }
-    } else if (needDiamondGear && roll < 0.85) {
+    } else if (needDiamondGear && roll < (arch === 'collector' ? 0.92 : 0.80)) {
       this.state = 'GATHER_EMERALD';
       this.stateTimer = 0;
       if (Math.random() < 0.35) {

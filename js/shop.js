@@ -52,6 +52,7 @@ class ShopManager {
       utilities: [
         { id: 'wind_charge', name: '风弹 x8', type: 'utility', projectileType: 'wind_charge', count: 8, currency: 'gold', price: 4, desc: '右键投掷冲飞自己腾空或击退敌人，配合重锤完成从天而降的粉碎重击！' },
         { id: 'golden_apple', name: '金苹果', type: 'utility', count: 1, currency: 'gold', price: 3 },
+        { id: 'magic_milk', name: '魔法牛奶 (30秒防陷阱)', type: 'utility', count: 1, currency: 'gold', price: 4, desc: '饮用后30秒内进入敌方基地不会触发警戒/疲劳/反击陷阱！' },
         { id: 'enchanted_golden_apple', name: '附魔金苹果', type: 'utility', count: 1, currency: 'emerald', price: 3 },
         { id: 'fireball', name: '火焰弹', type: 'utility', count: 1, currency: 'iron', price: 40 },
         { id: 'tnt', name: 'TNT 炸药', type: 'utility', count: 1, currency: 'gold', price: 4, desc: '右键放置在脚前，3秒后爆炸炸毁黑曜石以外的床防方块！' },

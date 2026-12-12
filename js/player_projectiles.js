@@ -13,7 +13,10 @@
         golemBodyGeo: new THREE.BoxGeometry(0.95, 1.15, 0.55),
         golemHeadGeo: new THREE.BoxGeometry(0.5, 0.55, 0.5),
         golemVineGeo: new THREE.BoxGeometry(0.97, 0.25, 0.57),
-        golemArmGeo: new THREE.BoxGeometry(0.28, 1.1, 0.3)
+        golemArmGeo: new THREE.BoxGeometry(0.28, 1.1, 0.3),
+        trailGeo: new THREE.BoxGeometry(0.14, 0.14, 0.14),
+        trailMatFlame: new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, opacity: 0.75 }),
+        trailMatSmoke: new THREE.MeshBasicMaterial({ color: 0x555555, transparent: true, opacity: 0.55 })
       };
     }
     return Player._projAssets;
@@ -31,12 +34,27 @@
     const speed = 20.0;
     const velocity = dir.clone().multiplyScalar(speed);
     const spawnTime = performance.now();
+    const assets = getSharedAssets();
+    let frameCount = 0;
 
     const animateFireball = () => {
       const dt = 0.016;
       fbMesh.position.addScaledVector(velocity, dt);
       fbMesh.rotation.x += 8.0 * dt;
       fbMesh.rotation.y += 12.0 * dt;
+      frameCount++;
+
+      // Lightweight flame/smoke trail particles (respects particlesEnabled)
+      if (frameCount % 2 === 0 && !(window.BedwarsSettings && window.BedwarsSettings.data && window.BedwarsSettings.data.particlesEnabled === false)) {
+        const pMat = (frameCount % 4 === 0) ? assets.trailMatSmoke : assets.trailMatFlame;
+        const p = new THREE.Mesh(assets.trailGeo, pMat);
+        p.position.copy(fbMesh.position);
+        p.position.x += (Math.random() - 0.5) * 0.18;
+        p.position.y += (Math.random() - 0.5) * 0.18;
+        p.position.z += (Math.random() - 0.5) * 0.18;
+        this.scene.add(p);
+        setTimeout(() => this.scene.remove(p), 220);
+      }
 
       const bx = Math.round(fbMesh.position.x);
       const by = Math.round(fbMesh.position.y);

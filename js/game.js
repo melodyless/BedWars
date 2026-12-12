@@ -2125,6 +2125,29 @@ class BedwarsGame {
           }
         }
 
+        // Enemy Team Base Trap check against Player (Magic Milk grants 30s immunity)
+        if (this.player && !this.player.isDead && (!this.player.effects || !(this.player.effects.milk > 0))) {
+          const enemyBedCoords = { blue: [0, -62], green: [-62, 0], yellow: [62, 0] };
+          for (const et of ['blue', 'green', 'yellow']) {
+            const upg = this.teamUpgrades[et];
+            if (!upg || (!upg.trap && !upg.miningFatigue)) continue;
+            const [bx, bz] = enemyBedCoords[et];
+            if (Math.hypot(this.player.position.x - bx, this.player.position.z - bz) < 8.5) {
+              if (upg.trap) {
+                upg.trap = false;
+                this.player.velocity.multiplyScalar(0.35);
+                if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(520);
+                this.addChatMessage(`§c[敌方陷阱] 你触发了${et === 'blue' ? '蓝队' : et === 'green' ? '绿队' : '黄队'}的警戒陷阱，移动被短暂减速！`);
+              }
+              if (upg.miningFatigue) {
+                upg.miningFatigue = false;
+                if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(440);
+                this.addChatMessage(`§9[敌方陷阱] 你触发了挖掘疲劳陷阱！（可用魔法牛奶提前免疫）`);
+              }
+            }
+          }
+        }
+
         // 1. Update Player
         if (this.player) {
           this.player.update(dt);

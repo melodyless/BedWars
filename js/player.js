@@ -71,7 +71,8 @@ class Player {
       speed: 0,
       jump: 0,
       invisibility: 0,
-      regen: 0
+      regen: 0,
+      milk: 0
     };
     this.isInvisible = false;
     this.regenIntervalTimer = 0;
@@ -765,7 +766,30 @@ class Player {
 
       const bar = document.getElementById('break-progress');
       if (bar) bar.style.display = 'block';
+      this.updateMiningCrackMesh(0);
     }
+  }
+
+  updateMiningCrackMesh(progressRatio) {
+    if (!this.scene || !this.miningBlock) return;
+    if (!this.miningCrackMesh) {
+      const geo = new THREE.BoxGeometry(1.02, 1.02, 1.02);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x0a0a0a,
+        transparent: true,
+        opacity: 0.12,
+        depthWrite: false
+      });
+      this.miningCrackMesh = new THREE.Mesh(geo, mat);
+      const edgeGeo = new THREE.EdgesGeometry(geo);
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.75 });
+      this.miningCrackEdges = new THREE.LineSegments(edgeGeo, edgeMat);
+      this.miningCrackMesh.add(this.miningCrackEdges);
+      this.scene.add(this.miningCrackMesh);
+    }
+    this.miningCrackMesh.position.set(this.miningBlock.x, this.miningBlock.y, this.miningBlock.z);
+    this.miningCrackMesh.material.opacity = 0.08 + Math.min(1, Math.max(0, progressRatio)) * 0.58;
+    this.miningCrackMesh.visible = true;
   }
 
   stopMining() {
@@ -774,6 +798,7 @@ class Player {
     this.miningTimer = 0;
     const bar = document.getElementById('break-progress');
     if (bar) bar.style.display = 'none';
+    if (this.miningCrackMesh) this.miningCrackMesh.visible = false;
   }
 
   handleRightClick() {
@@ -840,6 +865,7 @@ class Player {
 
     // 2. Usable Items (Golden Apple, Fireball, Ender Pearl, Enchanted Apple, Potions, Wind Charge)
     const isPotion = currentItem.type === 'potion' || (currentItem.id && currentItem.id.startsWith('potion_'));
+    const isMagicMilk = currentItem.id === 'magic_milk';
     const isGapple = currentItem.id === 'golden_apple';
     const isEgapple = currentItem.id === 'enchanted_golden_apple';
     const isFireball = currentItem.id === 'fireball';
@@ -852,6 +878,16 @@ class Player {
 
     if (isPotion) {
       this.drinkPotion(currentItem, 'hotbar', this.selectedSlot);
+      return;
+    } else if (isMagicMilk) {
+      this.effects.milk = 30;
+      this.consumeHeldItem();
+      if (window.soundManager && typeof window.soundManager.playDrink === 'function') {
+        window.soundManager.playDrink();
+      }
+      if (window.game) window.game.addChatMessage('§f🥛 你喝下了魔法牛奶！30秒内进入敌方基地将免疫陷阱触发！');
+      this.updateHUD();
+      this.updateEffectsHUD();
       return;
     } else if (isGapple) {
       this.health = Math.min(this.maxHealth, this.health + 8);
@@ -1580,7 +1616,7 @@ class Player {
     }
 
     // 2. Try to stack with existing
-    const isStackable = (newItem.type === 'block' || newItem.type === 'arrow' || (newItem.id && newItem.id.startsWith('arrow')) || newItem.type === 'potion' || newItem.id === 'golden_apple' || newItem.id === 'wind_charge' || newItem.projectileType === 'wind_charge' || newItem.id === 'tnt' || newItem.id === 'bridge_egg' || newItem.id === 'guardian_egg');
+    const isStackable = (newItem.type === 'block' || newItem.type === 'arrow' || (newItem.id && newItem.id.startsWith('arrow')) || newItem.type === 'potion' || newItem.id === 'golden_apple' || newItem.id === 'magic_milk' || newItem.id === 'wind_charge' || newItem.projectileType === 'wind_charge' || newItem.id === 'tnt' || newItem.id === 'bridge_egg' || newItem.id === 'guardian_egg');
     if (isStackable) {
       for (let i = 0; i < 9; i++) {
         const slot = this.hotbar[i];
@@ -1858,9 +1894,11 @@ class Player {
 
     if (this.isMining && this.miningBlock) {
       this.miningTimer += dt;
-      const pct = Math.min(100, Math.floor((this.miningTimer / this.requiredMineTime) * 100));
+      const ratio = Math.min(1, this.miningTimer / this.requiredMineTime);
+      const pct = Math.min(100, Math.floor(ratio * 100));
       const fill = document.getElementById('break-progress-fill');
       if (fill) fill.style.width = `${pct}%`;
+      this.updateMiningCrackMesh(ratio);
 
       if (this.miningTimer >= this.requiredMineTime) {
         // Complete break
@@ -2519,12 +2557,12 @@ class Player {
 
   updateEffects(dt) {
     let changed = false;
-    for (const key of ['speed', 'jump', 'invisibility', 'regen']) {
+    for (const key of ['speed', 'jump', 'invisibility', 'regen', 'milk']) {
       if (this.effects[key] > 0) {
         this.effects[key] = Math.max(0, this.effects[key] - dt);
         if (this.effects[key] === 0) {
           changed = true;
-          const nameMap = { speed: '迅捷药水 II', jump: '跳跃药水 V', invisibility: '隐形药水', regen: '恢复药水' };
+          const nameMap = { speed: '迅捷药水 II', jump: '跳跃药水 V', invisibility: '隐形药水', regen: '恢复药水', milk: '魔法牛奶 (防陷阱)' };
           if (window.game) window.game.addChatMessage(`§7[状态] 你的 ${nameMap[key]} 效果已结束。`);
           if (key === 'invisibility') {
             this.isInvisible = false;
@@ -2569,7 +2607,8 @@ class Player {
       { key: 'speed', name: '迅捷 II', icon: '⚡', color: '#00d0f0', border: '#0284c7' },
       { key: 'jump', name: '跳跃 V', icon: '🦘', color: '#22c55e', border: '#15803d' },
       { key: 'invisibility', name: '隐形', icon: '👻', color: '#cbd5e1', border: '#7c3aed' },
-      { key: 'regen', name: '恢复', icon: '💖', color: '#f43f5e', border: '#be123c' }
+      { key: 'regen', name: '恢复', icon: '💖', color: '#f43f5e', border: '#be123c' },
+      { key: 'milk', name: '防陷阱', icon: '🥛', color: '#f8fafc', border: '#94a3b8' }
     ];
 
     let html = '';
@@ -3009,6 +3048,7 @@ class Player {
       else if (item.type === 'tool') tooltipDesc = `快速采集/剪除工具`;
       else if (item.type === 'block') tooltipDesc = `建筑搭路方块 (右键铺设)`;
       else if (item.id === 'golden_apple') tooltipDesc = `食用回复6点生命 (右键食用)`;
+      else if (item.id === 'magic_milk') tooltipDesc = `饮用后30秒内免疫敌方基地陷阱 (右键饮用)`;
       else if (item.id === 'enchanted_golden_apple') tooltipDesc = `神级附魔金苹果 (全满血并加祝福)`;
       else if (item.type === 'potion' || (item.id && item.id.startsWith('potion_'))) {
         const mapDesc = {
