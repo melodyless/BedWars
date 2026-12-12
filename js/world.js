@@ -138,6 +138,14 @@ class VoxelWorld {
     });
     this.materials['SAND'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getSand() });
     this.materials['BEDROCK'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getBedrock() });
+    this.materials['SNOW'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getSnow() });
+    this.materials['PACKED_ICE'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getPackedIce() });
+    this.materials['SANDSTONE'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getSandstone() });
+    this.materials['MUSHROOM_RED'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMushroomRed() });
+    this.materials['MUSHROOM_STEM'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMushroomStem() });
+    const mycSide = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMyceliumSide() });
+    const mycTop = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMyceliumTop() });
+    this.materials['MYCELIUM'] = [mycSide, mycSide, mycTop, this.materials['DIRT'], mycSide, mycSide];
 
     const ctSide = new THREE.MeshLambertMaterial({ map: TextureGenerator.getCraftingTableSide() });
     const ctTop = new THREE.MeshLambertMaterial({ map: TextureGenerator.getCraftingTableTop() });
@@ -859,6 +867,12 @@ class VoxelWorld {
       this.generateNetherMap(mode);
     } else if (mapType === 'end') {
       this.generateEndMap(mode);
+    } else if (mapType === 'ice') {
+      this.generateIceMap(mode);
+    } else if (mapType === 'desert') {
+      this.generateDesertMap(mode);
+    } else if (mapType === 'mushroom') {
+      this.generateMushroomMap(mode);
     } else {
       this.generateBoogieMap(mode);
     }
@@ -1330,6 +1344,16 @@ class VoxelWorld {
 
     // 3. Middle Emerald Grand Arena around (0, 0, 0), Radius 14
     this.createThemedMiddleIsland(0, 0, 0, 14, {}, 'boogie');
+    // Tropical corner trees on Red/Blue bases for distinct Boogie island silhouette
+    [[-6, 61], [6, 61], [-6, -61], [6, -61]].forEach(([tx, tz]) => {
+      for (let y = 1; y <= 4; y++) this.setBlock(tx, y, tz, 'OAK_WOOD', false);
+      for (let lx = -1; lx <= 1; lx++) {
+        for (let lz = -1; lz <= 1; lz++) {
+          this.setBlock(tx + lx, 5, tz + lz, 'OAK_LEAVES', false);
+        }
+      }
+      this.setBlock(tx, 6, tz, 'OAK_LEAVES', false);
+    });
 
     if (mode === '4teams') {
       this.createThemedIsland(56, 0, 0, 12, 'GRASS', 'DIRT', 'STONE');

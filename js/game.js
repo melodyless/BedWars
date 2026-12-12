@@ -67,6 +67,36 @@ class BedwarsGame {
         sun: 0xe0c0ff,
         sunInt: 0.80
       },
+      ice: {
+        name: '极地冰原',
+        sky: 0xcbe8ff,
+        fog: 0xdcf0ff,
+        fogDensity: 0.0052,
+        ambient: 0xe8f6ff,
+        ambientInt: 0.78,
+        sun: 0xffffff,
+        sunInt: 0.90
+      },
+      desert: {
+        name: '沙漠神殿',
+        sky: 0xf4c97a,
+        fog: 0xf7d794,
+        fogDensity: 0.0058,
+        ambient: 0xffeacc,
+        ambientInt: 0.75,
+        sun: 0xffdf9e,
+        sunInt: 0.95
+      },
+      mushroom: {
+        name: '蘑菇奇境',
+        sky: 0x5c446e,
+        fog: 0x725587,
+        fogDensity: 0.0062,
+        ambient: 0xe8d5f5,
+        ambientInt: 0.72,
+        sun: 0xffd9f2,
+        sunInt: 0.85
+      },
       school: {
         name: '阳光校园',
         sky: 0x87ceeb,

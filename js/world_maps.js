@@ -282,13 +282,19 @@
       this.setBlock(cx + 1, cy + y, cz + 1, 'OBSIDIAN', false);
     }
 
-    // 4 Floating Purpur Corner Spires
+    // 4 Floating Purpur Corner Spires + Vertical Jump Pads
     const corners = [[-5, -5], [5, -5], [-5, 5], [5, 5]];
     corners.forEach(([tx, tz]) => {
       for (let y = 1; y <= 5; y++) {
         this.setBlock(cx + tx, cy + y, cz + tz, 'PURPUR', false);
       }
       this.setBlock(cx + tx, cy + 6, cz + tz, 'OBSIDIAN', false);
+    });
+    // Aerial Purpur Stepping Platforms at y+3 for Wind Charge / Mace play
+    const pads = [[0, 6], [0, -6], [6, 0], [-6, 0]];
+    pads.forEach(([px, pz]) => {
+      this.setBlock(cx + px, cy + 3, cz + pz, 'PURPUR', false);
+      this.setBlock(cx + px + (px === 0 ? 1 : 0), cy + 3, cz + pz + (pz === 0 ? 1 : 0), 'PURPUR', false);
     });
   }
 
@@ -385,10 +391,205 @@
       if (mapType === 'castle') bType = 'STONE_BRICK';
       else if (mapType === 'nether') bType = 'NETHER_BRICK';
       else if (mapType === 'end') bType = 'PURPUR';
+      else if (mapType === 'ice') bType = 'PACKED_ICE';
+      else if (mapType === 'desert') bType = 'SANDSTONE';
+      else if (mapType === 'mushroom') bType = 'MUSHROOM_RED';
       this.setBlock(cx + px, cy + 1, cz + pz, bType, false);
       this.setBlock(cx + px, cy + 2, cz + pz, bType, false);
     });
   }
+
+  VoxelWorld.prototype.placeStandardTeamBedAndGen = function (team) {
+    if (team === 'red') {
+      this.setBlock(0, 1, 63, 'BED_RED', true, 'red');
+      this.setBlock(0, 1, 62, 'BED_RED', true, 'red');
+      this.setBlock(0, 0, 47, 'IRON_BLOCK', false);
+    } else if (team === 'blue') {
+      this.setBlock(0, 1, -63, 'BED_BLUE', true, 'blue');
+      this.setBlock(0, 1, -62, 'BED_BLUE', true, 'blue');
+      this.setBlock(0, 0, -47, 'IRON_BLOCK', false);
+    } else if (team === 'green') {
+      this.setBlock(63, 1, 0, 'BED_GREEN', true, 'green');
+      this.setBlock(62, 1, 0, 'BED_GREEN', true, 'green');
+      this.setBlock(47, 0, 0, 'IRON_BLOCK', false);
+    } else if (team === 'yellow') {
+      this.setBlock(-63, 1, 0, 'BED_YELLOW', true, 'yellow');
+      this.setBlock(-62, 1, 0, 'BED_YELLOW', true, 'yellow');
+      this.setBlock(-47, 0, 0, 'IRON_BLOCK', false);
+    }
+  };
+
+  // 5. Glacier Peaks (极地冰原): Packed Ice Speedways + Broken Natural Ice Bridges
+  VoxelWorld.prototype.generateIceMap = function (mode) {
+    const theme = {
+      diaTop: 'SNOW', diaSub: 'PACKED_ICE', diaBottom: 'STONE'
+    };
+    const buildIceBase = (cx, cz, team) => {
+      this.createThemedIsland(cx, 0, cz, 12, 'SNOW', 'PACKED_ICE', 'STONE');
+      // Packed-ice speed strip down the center of each base
+      for (let i = -8; i <= 8; i++) {
+        if (Math.abs(cz) > 20) this.setBlock(cx, 0, cz + i, 'PACKED_ICE', false);
+        else this.setBlock(cx + i, 0, cz, 'PACKED_ICE', false);
+      }
+      // Corner ice spikes
+      [[-6, -6], [6, -6], [-6, 6], [6, 6]].forEach(([ox, oz]) => {
+        for (let y = 1; y <= 3; y++) this.setBlock(cx + ox, y, cz + oz, 'PACKED_ICE', false);
+      });
+      this.placeStandardTeamBedAndGen(team);
+    };
+
+    buildIceBase(0, 56, 'red');
+    buildIceBase(0, -56, 'blue');
+
+    // Central Glacier Keep with Packed-Ice Ring & Spire
+    this.createThemedIsland(0, 0, 0, 14, 'SNOW', 'PACKED_ICE', 'STONE');
+    for (let x = -11; x <= 11; x++) {
+      for (let z = -11; z <= 11; z++) {
+        const d = Math.hypot(x, z);
+        if (d >= 7 && d <= 10) this.setBlock(x, 0, z, 'PACKED_ICE', false);
+      }
+    }
+    this.setBlock(0, 1, 7, 'EMERALD_BLOCK', false);
+    this.setBlock(0, 1, -7, 'EMERALD_BLOCK', false);
+    this.setBlock(7, 1, 0, 'EMERALD_BLOCK', false);
+    this.setBlock(-7, 1, 0, 'EMERALD_BLOCK', false);
+    for (let y = 1; y <= 6; y++) {
+      this.setBlock(0, y, 0, 'PACKED_ICE', false);
+      if (y <= 3) {
+        this.setBlock(1, y, 0, 'PACKED_ICE', false);
+        this.setBlock(-1, y, 0, 'PACKED_ICE', false);
+      }
+    }
+    this.setBlock(0, 7, 0, 'GLOWSTONE', false);
+
+    // Broken natural ice bridge stubs extending from mid toward bases/sides (leaving 6-block gaps)
+    for (let i = 15; i <= 25; i++) {
+      this.setBlock(0, 0, i, 'PACKED_ICE', false);
+      this.setBlock(0, 0, -i, 'PACKED_ICE', false);
+    }
+
+    if (mode === '4teams') {
+      buildIceBase(56, 0, 'green');
+      buildIceBase(-56, 0, 'yellow');
+      this.createThemedDiamondIsland(38, 0, 38, 7, theme, 'ice');
+      this.createThemedDiamondIsland(38, 0, -38, 7, theme, 'ice');
+      this.createThemedDiamondIsland(-38, 0, 38, 7, theme, 'ice');
+      this.createThemedDiamondIsland(-38, 0, -38, 7, theme, 'ice');
+      this.bedStatus = { red: true, blue: true, green: true, yellow: true };
+    } else {
+      this.createThemedDiamondIsland(42, 0, 0, 7, theme, 'ice');
+      this.createThemedDiamondIsland(-42, 0, 0, 7, theme, 'ice');
+      this.bedStatus = { red: true, blue: true, green: false, yellow: false };
+    }
+  };
+
+  // 6. Desert Temple (沙漠神殿): Sandstone Obelisks + Hollow Pyramid Treasure Room
+  VoxelWorld.prototype.generateDesertMap = function (mode) {
+    const theme = {
+      diaTop: 'SAND', diaSub: 'SANDSTONE', diaBottom: 'SANDSTONE'
+    };
+    const buildDesertBase = (cx, cz, team) => {
+      this.createThemedIsland(cx, 0, cz, 12, 'SAND', 'SANDSTONE', 'STONE');
+      // Sandstone obelisks
+      [[-6, -6], [6, -6], [-6, 6], [6, 6]].forEach(([ox, oz]) => {
+        for (let y = 1; y <= 4; y++) this.setBlock(cx + ox, y, cz + oz, 'SANDSTONE', false);
+        this.setBlock(cx + ox, 5, cz + oz, 'GOLD_BLOCK', false);
+      });
+      this.placeStandardTeamBedAndGen(team);
+    };
+
+    buildDesertBase(0, 56, 'red');
+    buildDesertBase(0, -56, 'blue');
+
+    // Central Hollow Sandstone Pyramid at (0,0,0)
+    this.createThemedIsland(0, 0, 0, 14, 'SAND', 'SANDSTONE', 'STONE');
+    for (let layer = 1; layer <= 7; layer++) {
+      const r = 9 - layer;
+      for (let x = -r; x <= r; x++) {
+        for (let z = -r; z <= r; z++) {
+          const onShell = (Math.abs(x) === r || Math.abs(z) === r || layer === 7);
+          if (!onShell) continue;
+          // Leave 3-block wide archways on the 4 cardinal sides for ground levels 1..3
+          const isDoor = layer <= 3 && ((Math.abs(x) <= 1 && Math.abs(z) === r) || (Math.abs(z) <= 1 && Math.abs(x) === r));
+          if (!isDoor) {
+            this.setBlock(x, layer, z, layer === 7 ? 'GOLD_BLOCK' : 'SANDSTONE', false);
+          }
+        }
+      }
+    }
+    this.setBlock(0, 1, 0, 'GOLD_BLOCK', false);
+    this.setBlock(0, 2, 0, 'GLOWSTONE', false);
+    this.setBlock(0, 1, 7, 'EMERALD_BLOCK', false);
+    this.setBlock(0, 1, -7, 'EMERALD_BLOCK', false);
+    this.setBlock(7, 1, 0, 'EMERALD_BLOCK', false);
+    this.setBlock(-7, 1, 0, 'EMERALD_BLOCK', false);
+
+    if (mode === '4teams') {
+      buildDesertBase(56, 0, 'green');
+      buildDesertBase(-56, 0, 'yellow');
+      this.createThemedDiamondIsland(38, 0, 38, 7, theme, 'desert');
+      this.createThemedDiamondIsland(38, 0, -38, 7, theme, 'desert');
+      this.createThemedDiamondIsland(-38, 0, 38, 7, theme, 'desert');
+      this.createThemedDiamondIsland(-38, 0, -38, 7, theme, 'desert');
+      this.bedStatus = { red: true, blue: true, green: true, yellow: true };
+    } else {
+      this.createThemedDiamondIsland(42, 0, 0, 7, theme, 'desert');
+      this.createThemedDiamondIsland(-42, 0, 0, 7, theme, 'desert');
+      this.bedStatus = { red: true, blue: true, green: false, yellow: false };
+    }
+  };
+
+  // 7. Mushroom Wonderland (蘑菇奇境): Mycelium Islands + Climbable Giant Mushroom Canopies
+  VoxelWorld.prototype.createGiantMushroom = function (cx, cy, cz, stemH = 5, capR = 3) {
+    for (let y = 1; y <= stemH; y++) {
+      this.setBlock(cx, cy + y, cz, 'MUSHROOM_STEM', false);
+    }
+    for (let x = -capR; x <= capR; x++) {
+      for (let z = -capR; z <= capR; z++) {
+        if (Math.abs(x) === capR && Math.abs(z) === capR) continue;
+        this.setBlock(cx + x, cy + stemH + 1, cz + z, 'MUSHROOM_RED', false);
+      }
+    }
+  };
+
+  VoxelWorld.prototype.generateMushroomMap = function (mode) {
+    const theme = {
+      diaTop: 'MYCELIUM', diaSub: 'DIRT', diaBottom: 'STONE'
+    };
+    const buildMushroomBase = (cx, cz, team) => {
+      this.createThemedIsland(cx, 0, cz, 12, 'MYCELIUM', 'DIRT', 'STONE');
+      this.createGiantMushroom(cx - 5, 0, cz + (cz > 0 ? 4 : -4), 4, 2);
+      this.createGiantMushroom(cx + 5, 0, cz + (cz > 0 ? 4 : -4), 4, 2);
+      this.placeStandardTeamBedAndGen(team);
+    };
+
+    buildMushroomBase(0, 56, 'red');
+    buildMushroomBase(0, -56, 'blue');
+
+    // Central Mycelium Island with Dual-Tier Giant Mushrooms
+    this.createThemedIsland(0, 0, 0, 14, 'MYCELIUM', 'DIRT', 'STONE');
+    this.createGiantMushroom(0, 0, 0, 6, 4);
+    this.createGiantMushroom(-6, 0, -6, 4, 2);
+    this.createGiantMushroom(6, 0, 6, 4, 2);
+    this.setBlock(0, 1, 7, 'EMERALD_BLOCK', false);
+    this.setBlock(0, 1, -7, 'EMERALD_BLOCK', false);
+    this.setBlock(7, 1, 0, 'EMERALD_BLOCK', false);
+    this.setBlock(-7, 1, 0, 'EMERALD_BLOCK', false);
+
+    if (mode === '4teams') {
+      buildMushroomBase(56, 0, 'green');
+      buildMushroomBase(-56, 0, 'yellow');
+      this.createThemedDiamondIsland(38, 0, 38, 7, theme, 'mushroom');
+      this.createThemedDiamondIsland(38, 0, -38, 7, theme, 'mushroom');
+      this.createThemedDiamondIsland(-38, 0, 38, 7, theme, 'mushroom');
+      this.createThemedDiamondIsland(-38, 0, -38, 7, theme, 'mushroom');
+      this.bedStatus = { red: true, blue: true, green: true, yellow: true };
+    } else {
+      this.createThemedDiamondIsland(42, 0, 0, 7, theme, 'mushroom');
+      this.createThemedDiamondIsland(-42, 0, 0, 7, theme, 'mushroom');
+      this.bedStatus = { red: true, blue: true, green: false, yellow: false };
+    }
+  };
 
   VoxelWorld.prototype.createIsland = function (cx, cy, cz, radius, team) {
     this.createThemedIsland(cx, cy, cz, radius, 'GRASS', 'DIRT', 'STONE');

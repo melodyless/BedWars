@@ -1940,6 +1940,119 @@ const TextureGenerator = {
       ctx.fillRect(6, 11, 4, 2);
     }
     return (this.cache[k] = this.toThreeTexture(canvas));
+  },
+
+  getSnow() {
+    if (this.cache['snow']) return this.cache['snow'];
+    const { canvas, ctx } = this.createCanvas();
+    const palette = ['#f3f8fc', '#e9f2f9', '#ffffff', '#dfeaf4'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = this.pixelHash(x, y, 211);
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(h * palette.length))];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return (this.cache['snow'] = this.toThreeTexture(canvas));
+  },
+
+  getPackedIce() {
+    if (this.cache['packed_ice']) return this.cache['packed_ice'];
+    const { canvas, ctx } = this.createCanvas();
+    const palette = ['#7eb0f2', '#8dc0fb', '#a2d2ff', '#6c9ee3'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const streak = ((x + y) % 5 === 0) ? 0.85 : this.pixelHash(Math.floor(x / 2), y, 223);
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(streak * palette.length))];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return (this.cache['packed_ice'] = this.toThreeTexture(canvas));
+  },
+
+  getSandstone() {
+    if (this.cache['sandstone']) return this.cache['sandstone'];
+    const { canvas, ctx } = this.createCanvas();
+    const palette = ['#d8c58c', '#cdb87d', '#e4d49e', '#bfa86c'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const band = (y === 3 || y === 11) ? 0.9 : this.pixelHash(x, y, 239);
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(band * palette.length))];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.fillStyle = '#b49b5d';
+    ctx.fillRect(0, 4, 16, 1);
+    ctx.fillRect(0, 12, 16, 1);
+    return (this.cache['sandstone'] = this.toThreeTexture(canvas));
+  },
+
+  getMyceliumTop() {
+    if (this.cache['mycelium_top']) return this.cache['mycelium_top'];
+    const { canvas, ctx } = this.createCanvas();
+    const palette = ['#6f626f', '#7d6f7c', '#625662', '#897a88'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = this.pixelHash(x, y, 251);
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(h * palette.length))];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return (this.cache['mycelium_top'] = this.toThreeTexture(canvas));
+  },
+
+  getMyceliumSide() {
+    if (this.cache['mycelium_side']) return this.cache['mycelium_side'];
+    const { canvas, ctx } = this.createCanvas();
+    const dirt = ['#866043', '#79553a', '#966c4a', '#6b4a32'];
+    const myc = ['#6f626f', '#7d6f7c', '#625662'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const edge = 3 + Math.floor(this.pixelHash(x, 0, 257) * 3);
+        const h = this.pixelHash(x, y, 263);
+        if (y < edge) {
+          ctx.fillStyle = myc[Math.min(myc.length - 1, Math.floor(h * myc.length))];
+        } else {
+          ctx.fillStyle = dirt[Math.min(dirt.length - 1, Math.floor(h * dirt.length))];
+        }
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return (this.cache['mycelium_side'] = this.toThreeTexture(canvas));
+  },
+
+  getMushroomRed() {
+    if (this.cache['mushroom_red']) return this.cache['mushroom_red'];
+    const { canvas, ctx } = this.createCanvas();
+    const reds = ['#b92b27', '#c8342e', '#a3231f'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = this.pixelHash(x, y, 271);
+        ctx.fillStyle = reds[Math.min(reds.length - 1, Math.floor(h * reds.length))];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    // Iconic vanilla cream spots
+    ctx.fillStyle = '#ece6d8';
+    ctx.fillRect(2, 2, 4, 4);
+    ctx.fillRect(10, 4, 3, 3);
+    ctx.fillRect(4, 10, 3, 4);
+    ctx.fillRect(11, 11, 4, 3);
+    return (this.cache['mushroom_red'] = this.toThreeTexture(canvas));
+  },
+
+  getMushroomStem() {
+    if (this.cache['mushroom_stem']) return this.cache['mushroom_stem'];
+    const { canvas, ctx } = this.createCanvas();
+    const palette = ['#ddd6c5', '#d1c9b6', '#e6dfd0'];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = this.pixelHash(x, Math.floor(y / 2), 277);
+        ctx.fillStyle = palette[Math.min(palette.length - 1, Math.floor(h * palette.length))];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return (this.cache['mushroom_stem'] = this.toThreeTexture(canvas));
   }
 };
 

@@ -2019,6 +2019,12 @@ class Player {
     if (this.effects.speed > 0) {
       moveSpeed *= (this.keys.sneak ? 1.25 : 1.40);
     }
+    if (this.onGround && this.world) {
+      const groundBlk = this.world.getBlock(Math.round(this.position.x), Math.round(this.position.y - 0.6), Math.round(this.position.z));
+      if (groundBlk && groundBlk.type === 'PACKED_ICE') {
+        moveSpeed *= 1.32;
+      }
+    }
     const speed = moveSpeed;
 
     if (moveLen > 0.001) {
