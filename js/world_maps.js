@@ -536,7 +536,7 @@
     buildDesertBase(0, 56, 'red');
     buildDesertBase(0, -56, 'blue');
 
-    // Central Hollow Sandstone Pyramid at (0,0,0)
+    // Central Hollow Sandstone Pyramid at (0,0,0) with wide 5x4 cardinal archways
     this.createThemedIsland(0, 0, 0, 14, 'SAND', 'SANDSTONE', 'STONE');
     for (let layer = 1; layer <= 7; layer++) {
       const r = 9 - layer;
@@ -544,8 +544,8 @@
         for (let z = -r; z <= r; z++) {
           const onShell = (Math.abs(x) === r || Math.abs(z) === r || layer === 7);
           if (!onShell) continue;
-          // Leave 3-block wide archways on the 4 cardinal sides for ground levels 1..3
-          const isDoor = layer <= 3 && ((Math.abs(x) <= 1 && Math.abs(z) === r) || (Math.abs(z) <= 1 && Math.abs(x) === r));
+          // Wide 5-block cardinal archways (|x|<=2 or |z|<=2) for layers 1..4 so bots & players never jam
+          const isDoor = layer <= 4 && ((Math.abs(x) <= 2 && Math.abs(z) === r) || (Math.abs(z) <= 2 && Math.abs(x) === r));
           if (!isDoor) {
             this.setBlock(x, layer, z, layer === 7 ? 'GOLD_BLOCK' : 'SANDSTONE', false);
           }

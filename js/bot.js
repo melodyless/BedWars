@@ -1301,7 +1301,10 @@ class Bot {
     const diaSpawner = (this.state === 'GATHER_DIAMOND') ? this.findNearestDiamondSpawner() : null;
     const isAtDia = diaSpawner && Math.hypot(diaSpawner.x - this.position.x, diaSpawner.z - this.position.z) < 2.2;
     const emeSpawner = (this.state === 'GATHER_EMERALD') ? this.findNearestEmeraldSpawner() : null;
-    const isAtEme = emeSpawner && Math.hypot(emeSpawner.x - this.position.x, emeSpawner.z - this.position.z) < 2.5;
+    const isAtEme = emeSpawner
+      && Math.hypot(emeSpawner.x - this.position.x, emeSpawner.z - this.position.z) < 2.5
+      && Math.abs(emeSpawner.y - this.position.y) < 2.5
+      && this.hasLineOfSight({ x: emeSpawner.x, y: emeSpawner.y, z: emeSpawner.z });
     const isAtPatrol = this.state === 'PATROL_BASE';
     const isAtFollow = this.state === 'FOLLOW_PLAYER' && player && this.position.distanceTo(player.position) < 4.0;
 

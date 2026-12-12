@@ -28,7 +28,8 @@
     const angles = [
       side * 0.61, -side * 0.61,   // ±35 deg
       side * 1.13, -side * 1.13,   // ±65 deg
-      side * 1.57, -side * 1.57    // ±90 deg
+      side * 1.57, -side * 1.57,   // ±90 deg
+      side * 2.25, -side * 2.25    // ±130 deg (escape corners/walls)
     ];
 
     for (const ang of angles) {
