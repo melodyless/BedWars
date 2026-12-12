@@ -245,6 +245,8 @@ class BedwarsGame {
       modeName = '🏝️ 空岛战争 1v1';
     } else if (this.selectedMode === 'skywars_4p') {
       modeName = '🏝️ 空岛战争 4人混战';
+    } else if (this.selectedMode === 'nobed_1v4v4v4') {
+      modeName = '极限无床 1v4v4v4';
     } else if (this.selectedMode === '4teams') {
       if (this.selectedTeamSize === 4) modeName = '四队四人 4v4v4v4';
       else if (this.selectedTeamSize === 2) modeName = '四队双人 2v2v2v2';
@@ -441,8 +443,15 @@ class BedwarsGame {
     }
 
     // 2. Voxel World
+    const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4');
+    const bedwarsLayoutMode = isNoBed1v4v4v4 ? '4teams' : mode;
     this.world = new VoxelWorld(this.scene);
-    this.world.generateWorld(mode, this.currentMap);
+    this.world.generateWorld(bedwarsLayoutMode, this.currentMap);
+    if (isNoBed1v4v4v4) {
+      this.world.removeBlock(0, 1, 62);
+      this.world.removeBlock(0, 1, 63);
+      this.world.bedStatus.red = false;
+    }
 
     // 3. Player
     this.player = new Player(this.camera, this.scene, this.world);
@@ -473,7 +482,7 @@ class BedwarsGame {
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
     if (!isPvp && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
-      this.generatorManager.initSpawners(mode, mapType);
+      this.generatorManager.initSpawners(bedwarsLayoutMode, mapType);
     }
 
     if (!this.shopManager) {
@@ -482,7 +491,7 @@ class BedwarsGame {
       this.shopManager.player = this.player;
     }
     if (!isPvp && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
-      this.shopManager.initVillagerNPCs(mode);
+      this.shopManager.initVillagerNPCs(bedwarsLayoutMode);
       if (this.world) {
         this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
       }
@@ -789,7 +798,7 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
-    } else if (mode === '4teams') {
+    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4') {
       this.teams = ['red', 'blue', 'green', 'yellow'];
       const teamBases = {
         red: { label: '红队', x: 0, z: 56 },
@@ -799,7 +808,7 @@ class BedwarsGame {
       };
       const archetypes = ['rusher', 'defender', 'collector'];
       for (const t of this.teams) {
-        const count = (t === 'red') ? Math.max(0, teamSize - 1) : teamSize;
+        const count = (t === 'red') ? (isNoBed1v4v4v4 ? 0 : Math.max(0, teamSize - 1)) : teamSize;
         const base = teamBases[t];
         for (let i = 0; i < count; i++) {
           const offsetAngle = (i / Math.max(1, count)) * Math.PI * 2;
@@ -880,7 +889,7 @@ class BedwarsGame {
       } else if (isSkyWars) {
         modeTitleEl.innerText = mode === 'skywars_4p' ? '空岛战争 4人混战' : '空岛战争 1v1';
       } else {
-        const modeName = mode === '4teams' ?
+        const modeName = mode === 'nobed_1v4v4v4' ? '极限无床 1v4v4v4' : mode === '4teams' ?
           (teamSize === 2 ? '四队双人 2v2v2v2' : '四队单挑 1v1v1v1') :
           (teamSize === 2 ? '双人配合 2v2' : '经典单挑 1v1');
         const mapName = (this.mapThemes[this.currentMap] && this.mapThemes[this.currentMap].name) || '布吉浮岛';
@@ -1984,7 +1993,7 @@ class BedwarsGame {
       }
 
       // Bedwars Match Phase Countdown Display (All phases shown simultaneously)
-      if (this.currentMode === '2teams' || this.currentMode === '4teams') {
+      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4') {
         const phases = [
           { time: 180, label: '💎 钻石 II 级', doneText: '已升级' },
           { time: 360, label: '🟢 绿宝石 II 级', doneText: '已升级' },
@@ -2073,7 +2082,7 @@ class BedwarsGame {
       if (this.isGameRunning) {
         this.matchTime += dt;
 
-        if (this.currentMode === '2teams' || this.currentMode === '4teams') {
+        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4') {
           this.updateBedwarsPhases(dt);
         }
 
