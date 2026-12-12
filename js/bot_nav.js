@@ -3,19 +3,31 @@
   if (typeof Bot === 'undefined') return;
 
   Bot.prototype.isDirectionBlocked = function (dirX, dirZ, checkDist = 0.95) {
-    const checkX = this.position.x + dirX * checkDist;
-    const checkZ = this.position.z + dirZ * checkDist;
-    const bx = Math.floor(checkX + 0.5);
-    const bz = Math.floor(checkZ + 0.5);
+    const halfW = 0.28;
     const footBy = Math.floor(this.position.y + 0.15 + 0.5);
     const headBy = Math.floor(this.position.y + 1.15 + 0.5);
-    const blockLow = this.world.getBlock(bx, footBy, bz);
-    const blockHigh = this.world.getBlock(bx, headBy, bz);
-    // A 1-block-high obstacle with clear space above can be auto-stepped up
-    if (blockLow && !blockHigh && !this.world.getBlock(bx, headBy + 1, bz)) {
-      return false;
+
+    for (const d of [0.55, checkDist]) {
+      const checkX = this.position.x + dirX * d;
+      const checkZ = this.position.z + dirZ * d;
+      const minBx = Math.floor(checkX - halfW + 0.5);
+      const maxBx = Math.floor(checkX + halfW + 0.5);
+      const minBz = Math.floor(checkZ - halfW + 0.5);
+      const maxBz = Math.floor(checkZ + halfW + 0.5);
+
+      for (let bx = minBx; bx <= maxBx; bx++) {
+        for (let bz = minBz; bz <= maxBz; bz++) {
+          const blockLow = this.world.getBlock(bx, footBy, bz);
+          const blockHigh = this.world.getBlock(bx, headBy, bz);
+          if (blockHigh) return true;
+          if (blockLow) {
+            // Only passable via 1-block auto-step-up if space at headBy+1 is also clear
+            if (this.world.getBlock(bx, headBy + 1, bz)) return true;
+          }
+        }
+      }
     }
-    return !!(blockLow || blockHigh);
+    return false;
   };
 
   Bot.prototype.findSteerDirection = function (dirX, dirZ) {
@@ -26,7 +38,8 @@
 
     const side = this.avoidSide || 1;
     const angles = [
-      side * 0.61, -side * 0.61,   // ±35 deg
+      side * 0.35, -side * 0.35,   // ±20 deg (smoothly slide past 1x1 pillars)
+      side * 0.65, -side * 0.65,   // ±37 deg
       side * 1.13, -side * 1.13,   // ±65 deg
       side * 1.57, -side * 1.57,   // ±90 deg
       side * 2.25, -side * 2.25    // ±130 deg (escape corners/walls)
