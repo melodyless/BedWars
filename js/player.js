@@ -1834,7 +1834,8 @@ class Player {
     reduction = Math.min(0.60, reduction + protLevel * 0.10);
     if (isGunDamage) reduction *= 0.25;
 
-    const actualDamage = Math.max(1, Math.round(amount * (1 - reduction)));
+    const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
+    const actualDamage = isKbBrawl ? 1 : Math.max(1, Math.round(amount * (1 - reduction)));
     this.health -= actualDamage;
     window.soundManager.playHit();
 
@@ -1859,9 +1860,10 @@ class Player {
 
     // Apply knockback
     if (knockbackDir) {
-      this.velocity.x += knockbackDir.x * 4.5;
-      this.velocity.y = 3.2;
-      this.velocity.z += knockbackDir.z * 4.5;
+      const kbMult = isKbBrawl ? 1.85 : 1.0;
+      this.velocity.x += knockbackDir.x * 4.5 * kbMult;
+      this.velocity.y = isKbBrawl ? 4.8 : 3.2;
+      this.velocity.z += knockbackDir.z * 4.5 * kbMult;
     }
 
     this.updateHUD();
@@ -1898,11 +1900,12 @@ class Player {
     // Check if Survival War or Gun Battle respawn
     const isSurvivalRespawn = (window.game && window.game.currentMode === 'survival_war' && !window.game.survivalDuelStarted);
     const isGunRespawn = (window.game && window.game.currentMode === 'gun_battle');
+    const isRushRespawn = (window.game && window.game.currentMode === 'rush_bedwars');
 
     // Check if Red Bed is alive (or Survival/Gun Battle respawn)
     if (this.world.bedStatus.red || isSurvivalRespawn || isGunRespawn) {
       // Show respawn countdown
-      this.respawnTimer = isGunRespawn ? 3 : 5;
+      this.respawnTimer = isRushRespawn ? 2 : (isGunRespawn ? 3 : 5);
       const respawnEl = document.getElementById('respawn-overlay');
       const timerEl = document.getElementById('respawn-timer');
       if (respawnEl) respawnEl.style.display = 'flex';

@@ -239,14 +239,20 @@ class BedwarsGame {
       modeName = '🌲 生存战争 16人4队决战';
     } else if (this.selectedMode === 'school_br') {
       modeName = '🐔 校园吃鸡 16人混战';
+    } else if (this.selectedMode === 'infection') {
+      modeName = '🧟 校园感染模式 16人';
     } else if (this.selectedMode === 'pvp_1v1') {
       modeName = '⚔️ 纯粹 PVP 决斗';
+    } else if (this.selectedMode === 'knockback_brawl') {
+      modeName = '🥊 虚空击退死斗 8人乱斗';
     } else if (this.selectedMode === 'skywars_1v1') {
       modeName = '🏝️ 空岛战争 1v1';
     } else if (this.selectedMode === 'skywars_4p') {
       modeName = '🏝️ 空岛战争 4人混战';
     } else if (this.selectedMode === 'nobed_1v4v4v4') {
       modeName = '极限无床 1v4v4v4';
+    } else if (this.selectedMode === 'rush_bedwars') {
+      modeName = '⚡ 无限火力起床 2v2v2v2';
     } else if (this.selectedMode === '4teams') {
       if (this.selectedTeamSize === 4) modeName = '四队四人 4v4v4v4';
       else if (this.selectedTeamSize === 2) modeName = '四队双人 2v2v2v2';
@@ -382,9 +388,11 @@ class BedwarsGame {
     this.currentDifficulty = difficulty;
     if (mode === 'gun_battle') {
       this.currentMap = 'gun_arena';
+    } else if (mode === 'knockback_brawl') {
+      this.currentMap = 'kb_arena';
     } else if (mode === 'survival_war') {
       this.currentMap = 'survival';
-    } else if (mode === 'school_br') {
+    } else if (mode === 'school_br' || mode === 'infection') {
       this.currentMap = 'school';
     } else {
       this.currentMap = this.selectedMap || 'boogie';
@@ -444,7 +452,8 @@ class BedwarsGame {
 
     // 2. Voxel World
     const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4');
-    const bedwarsLayoutMode = isNoBed1v4v4v4 ? '4teams' : mode;
+    const isRushBedwars = (mode === 'rush_bedwars');
+    const bedwarsLayoutMode = (isNoBed1v4v4v4 || isRushBedwars) ? '4teams' : mode;
     this.world = new VoxelWorld(this.scene);
     this.world.generateWorld(bedwarsLayoutMode, this.currentMap);
     if (isNoBed1v4v4v4) {
@@ -462,10 +471,17 @@ class BedwarsGame {
 
     // 4. Resource Generators & Shop NPCs
     const isPvp = (mode === 'pvp_1v1');
+    const isKnockbackBrawl = (mode === 'knockback_brawl');
     const isSkyWars = (mode && mode.startsWith('skywars'));
     const isSchoolBR = (mode === 'school_br');
+    const isInfection = (mode === 'infection');
     const isSurvivalWar = (mode === 'survival_war');
     const isGunBattle = (mode === 'gun_battle');
+    this.kbArenaRadius = 14;
+    this.kbShrinkTimer = 20;
+    this.infectionStarted = false;
+    this.infectionGraceTimer = 10;
+    this.infectionSurvivalTimer = 150;
     if (this.player) {
       this.player.maxHealth = isGunBattle ? 40 : 20;
       this.player.health = this.player.maxHealth;
@@ -481,7 +497,7 @@ class BedwarsGame {
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
-    if (!isPvp && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isInfection && !isSurvivalWar && !isGunBattle) {
       this.generatorManager.initSpawners(bedwarsLayoutMode, mapType);
     }
 
@@ -490,7 +506,7 @@ class BedwarsGame {
     } else {
       this.shopManager.player = this.player;
     }
-    if (!isPvp && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isInfection && !isSurvivalWar && !isGunBattle) {
       this.shopManager.initVillagerNPCs(bedwarsLayoutMode);
       if (this.world) {
         this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
@@ -502,11 +518,44 @@ class BedwarsGame {
 
     const resDisplay = document.getElementById('resources-display');
     if (resDisplay) {
-      resDisplay.style.display = (isPvp || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
+      resDisplay.style.display = (isPvp || isKnockbackBrawl || isSkyWars || isSchoolBR || isInfection || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
     }
 
     // 5. Spawn Bots & Configure Equipment based on Mode
-    if (isPvp) {
+    if (isKnockbackBrawl) {
+      this.teams = ['red', 'kb_1', 'kb_2', 'kb_3', 'kb_4', 'kb_5', 'kb_6', 'kb_7'];
+      this.player.position.set(0, 0.8, 10);
+      this.player.spawnPoint = new THREE.Vector3(0, 0.8, 10);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'none';
+      this.player.hotbar = [
+        { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 2, knockback: 16.0 },
+        { id: 'wind_charge', name: '风弹 x12', type: 'utility', projectileType: 'wind_charge', count: 12 },
+        { id: 'wool', name: '羊毛 x24', type: 'block', blockType: 'WOOL_RED', count: 24 },
+        { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
+        null, null, null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      const kbNames = ['击退大师·阿飞', '虚空行者·小凯', '弹射专家·老王', '擂台霸主·阿杰', '风弹忍者·林哥', '铁壁狂人·大壮', '空中飞人·小羽'];
+      for (let i = 0; i < 7; i++) {
+        const angle = ((i + 1) / 8) * Math.PI * 2;
+        const bx = Math.sin(angle) * 10;
+        const bz = Math.cos(angle) * 10;
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `kb_${i + 1}`,
+          name: kbNames[i],
+          team: `kb_${i + 1}`,
+          difficulty,
+          spawnPos: { x: bx, y: 0.8, z: bz },
+          initialState: 'COMBAT',
+          initialWeapon: 'stone',
+          initialArmor: 'none'
+        }));
+      }
+    } else if (isPvp) {
       this.teams = ['red', 'blue'];
 
       // Player Spawn: Duel Arena North side, Facing South directly at opponent
@@ -727,6 +776,62 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
+    } else if (isInfection) {
+      this.teams = ['red', 'infected'];
+      const infSpawnPoints = [
+        new THREE.Vector3(0, 1.2, 0),
+        new THREE.Vector3(-23, 1.2, 0),
+        new THREE.Vector3(-23, 1.2, 20),
+        new THREE.Vector3(-23, 1.2, -20),
+        new THREE.Vector3(-10, 1.2, 18),
+        new THREE.Vector3(-39, 5.2, 0),
+        new THREE.Vector3(-2, 1.2, -26),
+        new THREE.Vector3(-2, 1.2, 24),
+        new THREE.Vector3(10, 1.2, 0),
+        new THREE.Vector3(26, 1.2, 12),
+        new THREE.Vector3(26, 1.2, -12),
+        new THREE.Vector3(26, 6.2, 12),
+        new THREE.Vector3(26, 6.2, -12),
+        new THREE.Vector3(10, 6.2, 12),
+        new THREE.Vector3(26, 11.2, 12),
+        new THREE.Vector3(26, 11.2, -12)
+      ];
+      this.player.position.copy(infSpawnPoints[0]);
+      this.player.spawnPoint = infSpawnPoints[0].clone();
+      this.player.velocity.set(0, 0, 0);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'iron';
+      this.player.hotbar = [
+        { id: 'sword_iron', name: '铁剑', type: 'weapon', count: 1, damage: 6 },
+        { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
+        { id: 'bow_power', name: '力量弓', type: 'bow', bowType: 'power', count: 1 },
+        { id: 'arrow_16', name: '箭矢 x24', type: 'arrow', count: 24 },
+        { id: 'wool', name: '羊毛 x48', type: 'block', blockType: 'WOOL_RED', count: 48 },
+        { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
+        null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      const survNames = [
+        '幸存者·阿明', '幸存者·小雪', '幸存者·老周', '幸存者·阿强', '幸存者·林夕',
+        '幸存者·凯文', '幸存者·小可', '幸存者·阿豪', '幸存者·大卫', '幸存者·苏菲',
+        '幸存者·小宇', '幸存者·阿杰', '幸存者·陈晨', '幸存者·小雅', '幸存者·陆离'
+      ];
+      for (let i = 0; i < 15; i++) {
+        const sp = infSpawnPoints[i + 1];
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `inf_bot_${i + 1}`,
+          name: survNames[i],
+          team: 'red',
+          difficulty,
+          spawnPos: { x: sp.x, y: sp.y, z: sp.z },
+          initialState: 'COMBAT',
+          initialWeapon: 'stone',
+          initialArmor: 'chain'
+        }));
+      }
     } else if (isSchoolBR) {
       // 16-Player Battle Royale across Campus
       const schoolSpawnPoints = [
@@ -798,7 +903,22 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
-    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4') {
+    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars') {
+      if (isRushBedwars && this.player) {
+        this.player.armorTier = 'iron';
+        this.player.hotbar = [
+          { id: 'sword_stone', name: '石剑', type: 'weapon', count: 1, damage: 5 },
+          { id: 'wind_charge', name: '风弹 x16', type: 'utility', projectileType: 'wind_charge', count: 16 },
+          { id: 'fireball', name: '烈焰弹 x8', type: 'utility', count: 8 },
+          { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
+          { id: 'wool', name: '羊毛 x64', type: 'block', blockType: 'WOOL_RED', count: 64 },
+          { id: 'shears', name: '剪刀', type: 'tool', count: 1 },
+          { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
+          null, null
+        ];
+        this.player.updateHUD();
+        this.player.updateHeldItemVisual();
+      }
       this.teams = ['red', 'blue', 'green', 'yellow'];
       const teamBases = {
         red: { label: '红队', x: 0, z: 56 },
@@ -871,8 +991,10 @@ class BedwarsGame {
     const modeTitleEl = document.getElementById('sb-mode-title');
     if (sbTitleEl) {
       if (isGunBattle) sbTitleEl.innerText = 'GUN BATTLE';
+      else if (isKnockbackBrawl) sbTitleEl.innerText = 'KNOCKBACK BRAWL';
       else if (isSurvivalWar) sbTitleEl.innerText = 'SURVIVAL WAR';
       else if (isSchoolBR) sbTitleEl.innerText = 'BATTLE ROYALE';
+      else if (isInfection) sbTitleEl.innerText = 'INFECTION';
       else if (isPvp) sbTitleEl.innerText = '1V1 DUEL';
       else if (isSkyWars) sbTitleEl.innerText = 'SKY WARS';
       else sbTitleEl.innerText = 'BED WARS';
@@ -880,16 +1002,21 @@ class BedwarsGame {
     if (modeTitleEl) {
       if (isGunBattle) {
         modeTitleEl.innerText = '🔫 方块枪战 · 8v8 抢占ABCDE';
+      } else if (isKnockbackBrawl) {
+        modeTitleEl.innerText = '🥊 虚空击退死斗 · 8人乱斗';
       } else if (isSurvivalWar) {
         modeTitleEl.innerText = '🌲 生存战争 · 16人4队决战';
       } else if (isSchoolBR) {
         modeTitleEl.innerText = '🐔 校园吃鸡 · 16人混战';
+      } else if (isInfection) {
+        modeTitleEl.innerText = '🧟 校园感染 · 16人求生';
       } else if (isPvp) {
         modeTitleEl.innerText = '决斗角斗场 · 纯粹 PVP';
       } else if (isSkyWars) {
         modeTitleEl.innerText = mode === 'skywars_4p' ? '空岛战争 4人混战' : '空岛战争 1v1';
       } else {
-        const modeName = mode === 'nobed_1v4v4v4' ? '极限无床 1v4v4v4' : mode === '4teams' ?
+        const modeName = mode === 'rush_bedwars' ? '⚡ 无限火力 2v2v2v2' :
+          mode === 'nobed_1v4v4v4' ? '极限无床 1v4v4v4' : mode === '4teams' ?
           (teamSize === 2 ? '四队双人 2v2v2v2' : '四队单挑 1v1v1v1') :
           (teamSize === 2 ? '双人配合 2v2' : '经典单挑 1v1');
         const mapName = (this.mapThemes[this.currentMap] && this.mapThemes[this.currentMap].name) || '布吉浮岛';
@@ -1240,6 +1367,89 @@ class BedwarsGame {
         location.reload();
       });
     }
+  }
+
+  refillRushItems() {
+    if (!this.player) return;
+    const targets = [
+      { id: 'wool', min: 32, max: 64, item: { id: 'wool', name: '羊毛 x64', type: 'block', blockType: 'WOOL_RED', count: 64 } },
+      { id: 'wind_charge', min: 8, max: 16, item: { id: 'wind_charge', name: '风弹 x16', type: 'utility', projectileType: 'wind_charge', count: 16 } },
+      { id: 'fireball', min: 4, max: 8, item: { id: 'fireball', name: '烈焰弹 x8', type: 'utility', count: 8 } }
+    ];
+    let changed = false;
+    for (const t of targets) {
+      let slot = this.player.hotbar.find(it => it && it.id === t.id);
+      if (slot) {
+        if (slot.count < t.min) {
+          slot.count = t.max;
+          changed = true;
+        }
+      } else {
+        const emptyIdx = this.player.hotbar.findIndex(it => !it);
+        if (emptyIdx !== -1) {
+          this.player.hotbar[emptyIdx] = Object.assign({}, t.item);
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+    }
+  }
+
+  startInfectionOutbreak() {
+    if (this.infectionStarted) return;
+    this.infectionStarted = true;
+    const pPos = this.player ? this.player.position : new THREE.Vector3(0, 1, 0);
+    const sorted = [...this.bots].sort((a, b) => {
+      const da = a.position.distanceTo(pPos);
+      const db = b.position.distanceTo(pPos);
+      return db - da;
+    });
+    const mothers = sorted.slice(0, 2);
+    for (const m of mothers) {
+      m.team = 'infected';
+      m.isInfected = true;
+      m.maxHealth = 42;
+      m.health = 42;
+      m.weaponTier = 'diamond';
+      m.state = 'COMBAT';
+      if (typeof m.updateEquipmentVisuals === 'function') m.updateEquipmentVisuals();
+      if (typeof m.updateNametag === 'function') m.updateNametag(true);
+    }
+    if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
+      window.soundManager.playExplosion();
+    }
+    this.showBigBanner('§2☣ 感染危机爆发！', '2名母体感染者已觉醒！幸存者需坚持 150 秒！');
+    this.addChatMessage(`§2[感染危机] 母体感染者 §a${mothers.map(m => m.name).join('、')} §2已出现！快寻找高地防守！`);
+    this.updateScoreboard();
+  }
+
+  shrinkKnockbackArena() {
+    if (!this.world || this.kbArenaRadius <= 5) return;
+    const oldR = this.kbArenaRadius;
+    const newR = Math.max(5, oldR - 3);
+    for (let x = -oldR; x <= oldR; x++) {
+      for (let z = -oldR; z <= oldR; z++) {
+        const dist = Math.hypot(x, z);
+        if (dist > newR + 0.5 && dist <= oldR + 0.5) {
+          this.world.removeBlock(x, 0, z);
+          this.world.removeBlock(x, -1, z);
+          this.world.removeBlock(x, 1, z);
+        }
+      }
+    }
+    this.kbArenaRadius = newR;
+    if (typeof this.world.buildBatchedMeshes === 'function') {
+      this.world.buildBatchedMeshes();
+    }
+    if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
+      window.soundManager.playExplosion();
+    }
+    this.showBigBanner('§c⚠ 擂台边缘塌陷！', `安全半径缩小至 §e${newR} §f格！`);
+    this.addChatMessage(`§c[虚空击退死斗] 擂台外圈已塌陷！当前安全半径: §e${newR} 格！`);
+    this.updateScoreboard();
   }
 
   onBedDestroyed(team) {
@@ -1596,6 +1806,46 @@ class BedwarsGame {
       });
     }
 
+    if (this.currentMode === 'infection') {
+      this.showBigBanner('§a★ 黎明降临 · 幸存者胜利！ ★', '你成功撑过了 150 秒感染危机！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§a★ 幸存者胜利！ ★';
+          stats.innerHTML = `
+            🏆 阵营胜利: 幸存者成功守住校园！<br>
+            🧟 击杀感染者: ${this.kills}<br>
+            ⏱️ 存活时间: 150 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
+    }
+
+    if (this.currentMode === 'knockback_brawl') {
+      this.showBigBanner('§6★ 虚空击退死斗 · 擂主诞生！ ★', '你把所有对手全部打进了虚空！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§6★ 虚空击退死斗 · 终极擂主！ ★';
+          stats.innerHTML = `
+            🏆 最终排名: #1 / 8<br>
+            🥊 淘汰对手: ${this.kills}<br>
+            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
+    }
+
     if (this.currentMode === 'gun_battle') {
       this.showBigBanner('§6★ 方块枪战 · 红队胜利！ ★', '红队率先占领全部 A B C D E 五个据点！');
       setTimeout(() => {
@@ -1686,6 +1936,50 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'infection') {
+      this.showBigBanner('§2☣ 你已被感染！', `坚持了 ${Math.floor(this.matchTime)} 秒`);
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§2☣ 感染沦陷';
+          stats.innerHTML = `
+            击杀感染者: ${this.kills}<br>
+            坚持时间: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
+    }
+
+    if (this.currentMode === 'knockback_brawl') {
+      let aliveBots = 0;
+      for (const b of this.bots) {
+        if (!b.isDead) aliveBots++;
+      }
+      const rank = aliveBots + 1;
+      this.showBigBanner('§c掉入虚空，遗憾出局！', `最终排名: #${rank} / 8`);
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§c虚空淘汰出局';
+          stats.innerHTML = `
+            最终排名: #${rank} / 8<br>
+            淘汰对手: ${this.kills}<br>
+            存活用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
     }
 
     if (this.currentMode === 'gun_battle') {
@@ -1832,6 +2126,58 @@ class BedwarsGame {
     const finalKillsEl = document.getElementById('sb-final-kills');
     const bedsEl = document.getElementById('sb-beds');
     const teamsContainer = document.getElementById('sb-teams-container');
+
+    if (this.currentMode === 'infection') {
+      if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
+      if (emeTimerEl && emeTimerEl.parentElement) emeTimerEl.parentElement.style.display = 'none';
+      if (killsEl) killsEl.innerText = this.kills;
+      if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
+      if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
+
+      if (teamsContainer) {
+        let survivors = (this.player && !this.player.isDead) ? 1 : 0;
+        let infected = 0;
+        for (const b of this.bots) {
+          if (b.team === 'infected') infected++;
+          else if (b.team === 'red' && !b.isDead) survivors++;
+        }
+        const phaseHtml = !this.infectionStarted
+          ? `<div style="font-size:13px;color:#fbbf24;font-weight:bold;">⏳ 母体觉醒倒计时: ${Math.max(0, Math.ceil(this.infectionGraceTimer))}秒</div>`
+          : `<div style="font-size:13px;color:#4ade80;font-weight:bold;">🌅 距离黎明撤离: ${Math.max(0, Math.ceil(this.infectionSurvivalTimer))}秒</div>`;
+        teamsContainer.innerHTML = `
+          ${phaseHtml}
+          <div style="font-size:12px;color:#e2e8f0;line-height:1.6;margin-top:4px;">
+            🛡️ 幸存者: <b style="color:#60a5fa;">${survivors}</b> &nbsp; 🧟 感染者: <b style="color:#4ade80;">${infected}</b>
+          </div>
+        `;
+      }
+      return;
+    }
+
+    if (this.currentMode === 'knockback_brawl') {
+      if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
+      if (emeTimerEl && emeTimerEl.parentElement) emeTimerEl.parentElement.style.display = 'none';
+      if (killsEl) killsEl.innerText = this.kills;
+      if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
+      if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
+
+      if (teamsContainer) {
+        let alive = (this.player && !this.player.isDead) ? 1 : 0;
+        for (const b of this.bots) {
+          if (!b.isDead) alive++;
+        }
+        const shrinkSec = this.kbArenaRadius > 5 ? `${Math.max(0, Math.ceil(this.kbShrinkTimer))}秒` : '已达最小';
+        teamsContainer.innerHTML = `
+          <div style="font-size:13px;color:#fbbf24;font-weight:bold;margin-bottom:4px;">🥊 击飞对手下虚空即获胜！</div>
+          <div style="font-size:12px;color:#e2e8f0;line-height:1.6;">
+            👥 存活人数: <b style="color:#4ade80;">${alive} / 8</b><br>
+            ⭕ 擂台半径: <b style="color:#38bdf8;">${this.kbArenaRadius} 格</b><br>
+            ⏳ 下次缩圈: <b style="color:#f87171;">${shrinkSec}</b>
+          </div>
+        `;
+      }
+      return;
+    }
 
     if (this.currentMode === 'gun_battle') {
       if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
@@ -1993,7 +2339,7 @@ class BedwarsGame {
       }
 
       // Bedwars Match Phase Countdown Display (All phases shown simultaneously)
-      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4') {
+      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars') {
         const phases = [
           { time: 180, label: '💎 钻石 II 级', doneText: '已升级' },
           { time: 360, label: '🟢 绿宝石 II 级', doneText: '已升级' },
@@ -2082,8 +2428,16 @@ class BedwarsGame {
       if (this.isGameRunning) {
         this.matchTime += dt;
 
-        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4') {
-          this.updateBedwarsPhases(dt);
+        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars') {
+          this.updateBedwarsPhases(this.currentMode === 'rush_bedwars' ? dt * 2 : dt);
+        }
+
+        if (this.currentMode === 'rush_bedwars' && this.player && !this.player.isDead) {
+          this._rushRefillTimer = (this._rushRefillTimer || 0) + dt;
+          if (this._rushRefillTimer >= 2.0) {
+            this._rushRefillTimer = 0;
+            this.refillRushItems();
+          }
         }
 
         // Survival War 5-minute (300s) Survival -> 4-Team Duel Arena Transition
@@ -2105,6 +2459,34 @@ class BedwarsGame {
         if (this.currentMode === 'survival_war' && window.survivalUI) {
           window.survivalUI.updateFurnaces(dt);
         }
+        if (this.currentMode === 'infection') {
+          if (!this.infectionStarted) {
+            const prevSec = Math.ceil(this.infectionGraceTimer);
+            this.infectionGraceTimer -= dt;
+            const curSec = Math.ceil(this.infectionGraceTimer);
+            if (curSec !== prevSec && curSec <= 5 && curSec >= 1) {
+              this.addChatMessage(`§e[感染危机] 距离母体感染者觉醒还有 §c${curSec} §e秒！`);
+            }
+            if (this.infectionGraceTimer <= 0) {
+              this.startInfectionOutbreak();
+            }
+          } else {
+            this.infectionSurvivalTimer -= dt;
+            if (this.infectionSurvivalTimer <= 0) {
+              this.infectionSurvivalTimer = 0;
+              this.victory();
+            }
+          }
+        }
+
+        if (this.currentMode === 'knockback_brawl' && this.kbArenaRadius > 5) {
+          this.kbShrinkTimer -= dt;
+          if (this.kbShrinkTimer <= 0) {
+            this.kbShrinkTimer = 20;
+            this.shrinkKnockbackArena();
+          }
+        }
+
         if (this.currentMode === 'gun_battle' && window.gunBattle) {
           window.gunBattle.updateZones(dt);
         }

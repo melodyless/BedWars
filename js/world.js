@@ -844,6 +844,32 @@ class VoxelWorld {
     }
   }
 
+  generateKnockbackArena() {
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    const r = 14;
+    for (let x = -r; x <= r; x++) {
+      for (let z = -r; z <= r; z++) {
+        const dist = Math.hypot(x, z);
+        if (dist > r + 0.5) continue;
+        let block = 'STONE_BRICK';
+        if (dist <= 4.2) {
+          block = (x + z) % 2 === 0 ? 'QUARTZ' : 'PURPUR';
+        } else if (dist > 10.5) {
+          block = ((x + z) % 2 === 0) ? 'WOOL_RED' : 'WOOL_YELLOW';
+        }
+        this.setBlock(x, 0, z, block, false);
+        this.setBlock(x, -1, z, 'STONE', false);
+      }
+    }
+    const markers = [
+      { x: 6, z: 6 }, { x: -6, z: 6 },
+      { x: 6, z: -6 }, { x: -6, z: -6 }
+    ];
+    for (const m of markers) {
+      this.setBlock(m.x, 1, m.z, 'GLOWSTONE', false);
+    }
+  }
+
   // Generate Multi-Theme Bedwars Floating Island World with Distinct Layouts
   generateWorld(mode = '2teams', mapType = 'boogie') {
     this.mode = mode;
@@ -859,6 +885,8 @@ class VoxelWorld {
       this.generateSchoolMap();
     } else if (mode === 'pvp_1v1' || mapType === 'arena') {
       this.generatePvPArena();
+    } else if (mode === 'knockback_brawl' || mapType === 'kb_arena') {
+      this.generateKnockbackArena();
     } else if (mode.startsWith('skywars') || mapType === 'skywars') {
       this.generateSkyWarsMap(mode);
     } else if (mapType === 'castle') {
