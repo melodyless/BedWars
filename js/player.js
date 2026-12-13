@@ -1858,18 +1858,17 @@ class Player {
       setTimeout(() => { overlay.style.boxShadow = 'none'; }, 260);
     }
 
-    // Apply knockback
+    // Apply knockback (override forward sprint velocity + brief air-control stun)
     if (knockbackDir) {
-      if (isKbBrawl) {
-        const kbMag = Math.hypot(knockbackDir.x, knockbackDir.z) || 1;
-        this.velocity.x = (knockbackDir.x / kbMag) * 11.5;
-        this.velocity.y = 6.5;
-        this.velocity.z = (knockbackDir.z / kbMag) * 11.5;
-      } else {
-        this.velocity.x += knockbackDir.x * 4.5;
-        this.velocity.y = 3.2;
-        this.velocity.z += knockbackDir.z * 4.5;
-      }
+      const kbMag = Math.hypot(knockbackDir.x, knockbackDir.z) || 1;
+      const nx = knockbackDir.x / kbMag;
+      const nz = knockbackDir.z / kbMag;
+      const isStrongKb = (kbMag > 1.5);
+      const horizSpeed = isKbBrawl ? (isStrongKb ? 26.0 : 16.0) : (isStrongKb ? 18.0 : 8.2);
+      this.velocity.x = nx * horizSpeed;
+      this.velocity.z = nz * horizSpeed;
+      this.velocity.y = Math.max(this.velocity.y || 0, isKbBrawl ? 7.2 : (isStrongKb ? 7.0 : 4.6));
+      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isKbBrawl ? 0.65 : (isStrongKb ? 0.55 : 0.32));
     }
 
     this.updateHUD();
@@ -2163,9 +2162,13 @@ class Player {
       this.handGroup.position.y = -0.32;
     }
 
-    // Apply horizontal acceleration smoothly
-    this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveX, dt * 12.0);
-    this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveZ, dt * 12.0);
+    // Apply horizontal acceleration smoothly (preserve knockback momentum during brief hit-stun)
+    if (this.knockbackStunTimer > 0) {
+      this.knockbackStunTimer = Math.max(0, this.knockbackStunTimer - dt);
+    }
+    const accelRate = (this.knockbackStunTimer > 0) ? (dt * 2.2) : (dt * 12.0);
+    this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveX, accelRate);
+    this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveZ, accelRate);
 
     // Dynamic Speed FOV when not drawing bow
     if (!this.isDrawingBow) {
