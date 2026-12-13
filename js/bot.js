@@ -24,18 +24,6 @@ class Bot {
         wool: 'RED_WOOL',
         bedType: 'BED_RED'
       },
-      infected: {
-        name: '感染者',
-        colorStr: '#16a34a',
-        colorHex: 0x16a34a,
-        prefix: '§2',
-        spawn: new THREE.Vector3(0, 1.2, 0),
-        gen: new THREE.Vector3(0, 1.2, 0),
-        shop: new THREE.Vector3(0, 1.2, 0),
-        bed: new THREE.Vector3(0, 1.2, 0),
-        wool: 'GREEN_WOOL',
-        bedType: 'BED_GREEN'
-      },
       blue: {
         name: '蓝队',
         colorStr: '#1e56a0',
@@ -1135,14 +1123,19 @@ class Bot {
     this.flashMeshColor(this.rightLeg, 0xff3333);
     setTimeout(() => this.updateEquipmentVisuals(), 150);
 
-    // Apply Knockback (respect magnitude for Knockback Stick / Punch Bow + brief air-control stun)
+    // Apply Knockback (override inward run velocity so bots fly back cleanly)
     if (knockbackDir) {
       const kbMag = Math.hypot(knockbackDir.x, knockbackDir.z);
-      const kbMult = isKbBrawl ? 1.85 : 1.0;
-      this.velocity.x += knockbackDir.x * 4.5 * kbMult;
-      this.velocity.y = Math.max(this.velocity.y || 0, (kbMag > 1.5 || isKbBrawl) ? 7.6 : 3.2);
-      this.velocity.z += knockbackDir.z * 4.5 * kbMult;
-      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, (kbMag > 1.5 || isKbBrawl) ? 0.78 : 0.22);
+      if (kbMag > 0.001) {
+        const nx = knockbackDir.x / kbMag;
+        const nz = knockbackDir.z / kbMag;
+        const isStrongKb = (kbMag > 1.5);
+        const speed = isStrongKb ? (isKbBrawl ? 32.0 : 24.0) : (isKbBrawl ? 18.0 : 8.5);
+        this.velocity.x = nx * speed;
+        this.velocity.z = nz * speed;
+        this.velocity.y = Math.max(this.velocity.y || 0, isStrongKb ? (isKbBrawl ? 9.5 : 8.2) : (isKbBrawl ? 7.5 : 4.8));
+        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isStrongKb ? (isKbBrawl ? 1.05 : 0.85) : (isKbBrawl ? 0.85 : 0.42));
+      }
     }
 
     // Retaliate into COMBAT mode immediately
@@ -1186,34 +1179,6 @@ class Bot {
     // In School Battle Royale, no beds, instant permanent elimination
     if (window.game && window.game.currentMode === 'school_br') {
       window.game.onFinalKill(this.team, this, killer);
-      return;
-    }
-
-    // In Infection mode: fallen Survivors become Infected; Infected respawn in 4s
-    if (window.game && window.game.currentMode === 'infection') {
-      if (killer && killer.includes('玩家')) {
-        window.game.kills = (window.game.kills || 0) + 1;
-      }
-      const wasSurvivor = (this.team === 'red');
-      if (wasSurvivor && window.game.infectionStarted) {
-        this.team = 'infected';
-        this.isInfected = true;
-        this.maxHealth = 32;
-        window.game.addChatMessage(`§2[感染危机] ${this.name} 已被同化为感染者！3 秒后复活追击幸存者！`);
-      }
-      const delay = wasSurvivor ? 3000 : 4000;
-      setTimeout(() => {
-        if (window.game && window.game.isGameRunning) {
-          this.respawn();
-          this.state = 'COMBAT';
-          if (this.team === 'infected') {
-            this.weaponTier = 'iron';
-            if (typeof this.updateEquipmentVisuals === 'function') this.updateEquipmentVisuals();
-            if (typeof this.updateNametag === 'function') this.updateNametag(true);
-          }
-          if (window.game) window.game.updateScoreboard();
-        }
-      }, delay);
       return;
     }
 
@@ -3291,7 +3256,7 @@ class Bot {
     const dx = this.velocity.x * dt;
     if (Math.abs(dx) > 0.0001) {
       let canMoveX = true;
-      if (this.onGround && !this.hasGroundBelow(this.position.x + dx, this.position.z)) {
+      if (this.onGround && !(this.knockbackStunTimer > 0) && !this.hasGroundBelow(this.position.x + dx, this.position.z)) {
         canMoveX = false;
         this.velocity.x = 0;
       }
@@ -3355,7 +3320,7 @@ class Bot {
     const dz = this.velocity.z * dt;
     if (Math.abs(dz) > 0.0001) {
       let canMoveZ = true;
-      if (this.onGround && !this.hasGroundBelow(this.position.x, this.position.z + dz)) {
+      if (this.onGround && !(this.knockbackStunTimer > 0) && !this.hasGroundBelow(this.position.x, this.position.z + dz)) {
         canMoveZ = false;
         this.velocity.z = 0;
       }

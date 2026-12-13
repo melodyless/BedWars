@@ -239,8 +239,6 @@ class BedwarsGame {
       modeName = '🌲 生存战争 16人4队决战';
     } else if (this.selectedMode === 'school_br') {
       modeName = '🐔 校园吃鸡 16人混战';
-    } else if (this.selectedMode === 'infection') {
-      modeName = '🧟 校园感染模式 16人';
     } else if (this.selectedMode === 'pvp_1v1') {
       modeName = '⚔️ 纯粹 PVP 决斗';
     } else if (this.selectedMode === 'knockback_brawl') {
@@ -392,7 +390,7 @@ class BedwarsGame {
       this.currentMap = 'kb_arena';
     } else if (mode === 'survival_war') {
       this.currentMap = 'survival';
-    } else if (mode === 'school_br' || mode === 'infection') {
+    } else if (mode === 'school_br') {
       this.currentMap = 'school';
     } else {
       this.currentMap = this.selectedMap || 'boogie';
@@ -474,14 +472,10 @@ class BedwarsGame {
     const isKnockbackBrawl = (mode === 'knockback_brawl');
     const isSkyWars = (mode && mode.startsWith('skywars'));
     const isSchoolBR = (mode === 'school_br');
-    const isInfection = (mode === 'infection');
     const isSurvivalWar = (mode === 'survival_war');
     const isGunBattle = (mode === 'gun_battle');
     this.kbArenaRadius = 14;
     this.kbShrinkTimer = 20;
-    this.infectionStarted = false;
-    this.infectionGraceTimer = 10;
-    this.infectionSurvivalTimer = 150;
     if (this.player) {
       this.player.maxHealth = isGunBattle ? 40 : 20;
       this.player.health = this.player.maxHealth;
@@ -497,7 +491,7 @@ class BedwarsGame {
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
-    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isInfection && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.generatorManager.initSpawners(bedwarsLayoutMode, mapType);
     }
 
@@ -506,7 +500,7 @@ class BedwarsGame {
     } else {
       this.shopManager.player = this.player;
     }
-    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isInfection && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.shopManager.initVillagerNPCs(bedwarsLayoutMode);
       if (this.world) {
         this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
@@ -518,7 +512,7 @@ class BedwarsGame {
 
     const resDisplay = document.getElementById('resources-display');
     if (resDisplay) {
-      resDisplay.style.display = (isPvp || isKnockbackBrawl || isSkyWars || isSchoolBR || isInfection || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
+      resDisplay.style.display = (isPvp || isKnockbackBrawl || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
     }
 
     // 5. Spawn Bots & Configure Equipment based on Mode
@@ -776,62 +770,6 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
-    } else if (isInfection) {
-      this.teams = ['red', 'infected'];
-      const infSpawnPoints = [
-        new THREE.Vector3(0, 1.2, 0),
-        new THREE.Vector3(-23, 1.2, 0),
-        new THREE.Vector3(-23, 1.2, 20),
-        new THREE.Vector3(-23, 1.2, -20),
-        new THREE.Vector3(-10, 1.2, 18),
-        new THREE.Vector3(-39, 5.2, 0),
-        new THREE.Vector3(-2, 1.2, -26),
-        new THREE.Vector3(-2, 1.2, 24),
-        new THREE.Vector3(10, 1.2, 0),
-        new THREE.Vector3(26, 1.2, 12),
-        new THREE.Vector3(26, 1.2, -12),
-        new THREE.Vector3(26, 6.2, 12),
-        new THREE.Vector3(26, 6.2, -12),
-        new THREE.Vector3(10, 6.2, 12),
-        new THREE.Vector3(26, 11.2, 12),
-        new THREE.Vector3(26, 11.2, -12)
-      ];
-      this.player.position.copy(infSpawnPoints[0]);
-      this.player.spawnPoint = infSpawnPoints[0].clone();
-      this.player.velocity.set(0, 0, 0);
-      this.player.yaw = 0;
-      this.player.pitch = 0;
-      this.player.armorTier = 'iron';
-      this.player.hotbar = [
-        { id: 'sword_iron', name: '铁剑', type: 'weapon', count: 1, damage: 6 },
-        { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
-        { id: 'bow_power', name: '力量弓', type: 'bow', bowType: 'power', count: 1 },
-        { id: 'arrow_16', name: '箭矢 x24', type: 'arrow', count: 24 },
-        { id: 'wool', name: '羊毛 x48', type: 'block', blockType: 'WOOL_RED', count: 48 },
-        { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
-        null, null, null
-      ];
-      this.player.updateHUD();
-      this.player.updateHeldItemVisual();
-
-      const survNames = [
-        '幸存者·阿明', '幸存者·小雪', '幸存者·老周', '幸存者·阿强', '幸存者·林夕',
-        '幸存者·凯文', '幸存者·小可', '幸存者·阿豪', '幸存者·大卫', '幸存者·苏菲',
-        '幸存者·小宇', '幸存者·阿杰', '幸存者·陈晨', '幸存者·小雅', '幸存者·陆离'
-      ];
-      for (let i = 0; i < 15; i++) {
-        const sp = infSpawnPoints[i + 1];
-        this.bots.push(new Bot(this.scene, this.world, {
-          id: `inf_bot_${i + 1}`,
-          name: survNames[i],
-          team: 'red',
-          difficulty,
-          spawnPos: { x: sp.x, y: sp.y, z: sp.z },
-          initialState: 'COMBAT',
-          initialWeapon: 'stone',
-          initialArmor: 'chain'
-        }));
-      }
     } else if (isSchoolBR) {
       // 16-Player Battle Royale across Campus
       const schoolSpawnPoints = [
@@ -994,7 +932,6 @@ class BedwarsGame {
       else if (isKnockbackBrawl) sbTitleEl.innerText = 'KNOCKBACK BRAWL';
       else if (isSurvivalWar) sbTitleEl.innerText = 'SURVIVAL WAR';
       else if (isSchoolBR) sbTitleEl.innerText = 'BATTLE ROYALE';
-      else if (isInfection) sbTitleEl.innerText = 'INFECTION';
       else if (isPvp) sbTitleEl.innerText = '1V1 DUEL';
       else if (isSkyWars) sbTitleEl.innerText = 'SKY WARS';
       else sbTitleEl.innerText = 'BED WARS';
@@ -1008,8 +945,6 @@ class BedwarsGame {
         modeTitleEl.innerText = '🌲 生存战争 · 16人4队决战';
       } else if (isSchoolBR) {
         modeTitleEl.innerText = '🐔 校园吃鸡 · 16人混战';
-      } else if (isInfection) {
-        modeTitleEl.innerText = '🧟 校园感染 · 16人求生';
       } else if (isPvp) {
         modeTitleEl.innerText = '决斗角斗场 · 纯粹 PVP';
       } else if (isSkyWars) {
@@ -1398,34 +1333,6 @@ class BedwarsGame {
     }
   }
 
-  startInfectionOutbreak() {
-    if (this.infectionStarted) return;
-    this.infectionStarted = true;
-    const pPos = this.player ? this.player.position : new THREE.Vector3(0, 1, 0);
-    const sorted = [...this.bots].sort((a, b) => {
-      const da = a.position.distanceTo(pPos);
-      const db = b.position.distanceTo(pPos);
-      return db - da;
-    });
-    const mothers = sorted.slice(0, 2);
-    for (const m of mothers) {
-      m.team = 'infected';
-      m.isInfected = true;
-      m.maxHealth = 42;
-      m.health = 42;
-      m.weaponTier = 'diamond';
-      m.state = 'COMBAT';
-      if (typeof m.updateEquipmentVisuals === 'function') m.updateEquipmentVisuals();
-      if (typeof m.updateNametag === 'function') m.updateNametag(true);
-    }
-    if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
-      window.soundManager.playExplosion();
-    }
-    this.showBigBanner('§2☣ 感染危机爆发！', '2名母体感染者已觉醒！幸存者需坚持 150 秒！');
-    this.addChatMessage(`§2[感染危机] 母体感染者 §a${mothers.map(m => m.name).join('、')} §2已出现！快寻找高地防守！`);
-    this.updateScoreboard();
-  }
-
   shrinkKnockbackArena() {
     if (!this.world || this.kbArenaRadius <= 5) return;
     const oldR = this.kbArenaRadius;
@@ -1806,26 +1713,6 @@ class BedwarsGame {
       });
     }
 
-    if (this.currentMode === 'infection') {
-      this.showBigBanner('§a★ 黎明降临 · 幸存者胜利！ ★', '你成功撑过了 150 秒感染危机！');
-      setTimeout(() => {
-        if (document.exitPointerLock) document.exitPointerLock();
-        const modal = document.getElementById('gameover-modal');
-        const title = document.getElementById('modal-title');
-        const stats = document.getElementById('modal-stats');
-        if (modal && title && stats) {
-          title.innerHTML = '§a★ 幸存者胜利！ ★';
-          stats.innerHTML = `
-            🏆 阵营胜利: 幸存者成功守住校园！<br>
-            🧟 击杀感染者: ${this.kills}<br>
-            ⏱️ 存活时间: 150 秒
-          `;
-          modal.style.display = 'block';
-        }
-      }, 2200);
-      return;
-    }
-
     if (this.currentMode === 'knockback_brawl') {
       this.showBigBanner('§6★ 虚空击退死斗 · 擂主诞生！ ★', '你把所有对手全部打进了虚空！');
       setTimeout(() => {
@@ -1936,25 +1823,6 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
-    }
-
-    if (this.currentMode === 'infection') {
-      this.showBigBanner('§2☣ 你已被感染！', `坚持了 ${Math.floor(this.matchTime)} 秒`);
-      setTimeout(() => {
-        if (document.exitPointerLock) document.exitPointerLock();
-        const modal = document.getElementById('gameover-modal');
-        const title = document.getElementById('modal-title');
-        const stats = document.getElementById('modal-stats');
-        if (modal && title && stats) {
-          title.innerHTML = '§2☣ 感染沦陷';
-          stats.innerHTML = `
-            击杀感染者: ${this.kills}<br>
-            坚持时间: ${Math.floor(this.matchTime)} 秒
-          `;
-          modal.style.display = 'block';
-        }
-      }, 2200);
-      return;
     }
 
     if (this.currentMode === 'knockback_brawl') {
@@ -2126,33 +1994,6 @@ class BedwarsGame {
     const finalKillsEl = document.getElementById('sb-final-kills');
     const bedsEl = document.getElementById('sb-beds');
     const teamsContainer = document.getElementById('sb-teams-container');
-
-    if (this.currentMode === 'infection') {
-      if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
-      if (emeTimerEl && emeTimerEl.parentElement) emeTimerEl.parentElement.style.display = 'none';
-      if (killsEl) killsEl.innerText = this.kills;
-      if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
-      if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
-
-      if (teamsContainer) {
-        let survivors = (this.player && !this.player.isDead) ? 1 : 0;
-        let infected = 0;
-        for (const b of this.bots) {
-          if (b.team === 'infected') infected++;
-          else if (b.team === 'red' && !b.isDead) survivors++;
-        }
-        const phaseHtml = !this.infectionStarted
-          ? `<div style="font-size:13px;color:#fbbf24;font-weight:bold;">⏳ 母体觉醒倒计时: ${Math.max(0, Math.ceil(this.infectionGraceTimer))}秒</div>`
-          : `<div style="font-size:13px;color:#4ade80;font-weight:bold;">🌅 距离黎明撤离: ${Math.max(0, Math.ceil(this.infectionSurvivalTimer))}秒</div>`;
-        teamsContainer.innerHTML = `
-          ${phaseHtml}
-          <div style="font-size:12px;color:#e2e8f0;line-height:1.6;margin-top:4px;">
-            🛡️ 幸存者: <b style="color:#60a5fa;">${survivors}</b> &nbsp; 🧟 感染者: <b style="color:#4ade80;">${infected}</b>
-          </div>
-        `;
-      }
-      return;
-    }
 
     if (this.currentMode === 'knockback_brawl') {
       if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
@@ -2459,26 +2300,6 @@ class BedwarsGame {
         if (this.currentMode === 'survival_war' && window.survivalUI) {
           window.survivalUI.updateFurnaces(dt);
         }
-        if (this.currentMode === 'infection') {
-          if (!this.infectionStarted) {
-            const prevSec = Math.ceil(this.infectionGraceTimer);
-            this.infectionGraceTimer -= dt;
-            const curSec = Math.ceil(this.infectionGraceTimer);
-            if (curSec !== prevSec && curSec <= 5 && curSec >= 1) {
-              this.addChatMessage(`§e[感染危机] 距离母体感染者觉醒还有 §c${curSec} §e秒！`);
-            }
-            if (this.infectionGraceTimer <= 0) {
-              this.startInfectionOutbreak();
-            }
-          } else {
-            this.infectionSurvivalTimer -= dt;
-            if (this.infectionSurvivalTimer <= 0) {
-              this.infectionSurvivalTimer = 0;
-              this.victory();
-            }
-          }
-        }
-
         if (this.currentMode === 'knockback_brawl' && this.kbArenaRadius > 5) {
           this.kbShrinkTimer -= dt;
           if (this.kbShrinkTimer <= 0) {

@@ -1860,10 +1860,16 @@ class Player {
 
     // Apply knockback
     if (knockbackDir) {
-      const kbMult = isKbBrawl ? 1.85 : 1.0;
-      this.velocity.x += knockbackDir.x * 4.5 * kbMult;
-      this.velocity.y = isKbBrawl ? 4.8 : 3.2;
-      this.velocity.z += knockbackDir.z * 4.5 * kbMult;
+      if (isKbBrawl) {
+        const kbMag = Math.hypot(knockbackDir.x, knockbackDir.z) || 1;
+        this.velocity.x = (knockbackDir.x / kbMag) * 11.5;
+        this.velocity.y = 6.5;
+        this.velocity.z = (knockbackDir.z / kbMag) * 11.5;
+      } else {
+        this.velocity.x += knockbackDir.x * 4.5;
+        this.velocity.y = 3.2;
+        this.velocity.z += knockbackDir.z * 4.5;
+      }
     }
 
     this.updateHUD();
