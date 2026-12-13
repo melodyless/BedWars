@@ -1858,17 +1858,17 @@ class Player {
       setTimeout(() => { overlay.style.boxShadow = 'none'; }, 260);
     }
 
-    // Apply knockback (override forward sprint velocity + brief air-control stun)
+    // Apply knockback (override forward sprint velocity + strong air-control stun)
     if (knockbackDir) {
       const kbMag = Math.hypot(knockbackDir.x, knockbackDir.z) || 1;
       const nx = knockbackDir.x / kbMag;
       const nz = knockbackDir.z / kbMag;
       const isStrongKb = (kbMag > 1.5);
-      const horizSpeed = isKbBrawl ? (isStrongKb ? 26.0 : 16.0) : (isStrongKb ? 18.0 : 8.2);
+      const horizSpeed = isKbBrawl ? (isStrongKb ? 34.0 : 24.0) : (isStrongKb ? 24.0 : 13.5);
       this.velocity.x = nx * horizSpeed;
       this.velocity.z = nz * horizSpeed;
-      this.velocity.y = Math.max(this.velocity.y || 0, isKbBrawl ? 7.2 : (isStrongKb ? 7.0 : 4.6));
-      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isKbBrawl ? 0.65 : (isStrongKb ? 0.55 : 0.32));
+      this.velocity.y = Math.max(this.velocity.y || 0, isKbBrawl ? 9.0 : (isStrongKb ? 8.5 : 6.2));
+      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isKbBrawl ? 0.85 : (isStrongKb ? 0.85 : 0.50));
     }
 
     this.updateHUD();
@@ -2166,7 +2166,7 @@ class Player {
     if (this.knockbackStunTimer > 0) {
       this.knockbackStunTimer = Math.max(0, this.knockbackStunTimer - dt);
     }
-    const accelRate = (this.knockbackStunTimer > 0) ? (dt * 2.2) : (dt * 12.0);
+    const accelRate = (this.knockbackStunTimer > 0) ? (dt * 0.6) : (dt * 12.0);
     this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveX, accelRate);
     this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveZ, accelRate);
 
