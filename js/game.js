@@ -547,7 +547,7 @@ class BedwarsGame {
           difficulty,
           spawnPos: { x: bx, y: 0.8, z: bz },
           initialState: 'COMBAT',
-          initialWeapon: 'stone',
+          initialWeapon: 'knockback_stick',
           initialArmor: 'none'
         }));
       }

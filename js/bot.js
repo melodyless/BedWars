@@ -152,6 +152,7 @@ class Bot {
     this.spawnChestPos = config.spawnChestPos || null;
     this.state = config.initialState || 'GATHER';
     if (config.initialWeapon) this.weaponTier = config.initialWeapon;
+    this.hasKnockbackStick = (this.weaponTier === 'knockback_stick');
     if (config.initialArmor) this.armorTier = config.initialArmor;
     this.gunId = config.gunId || null;
     this.gunCooldown = 0;
@@ -534,6 +535,8 @@ class Bot {
     // 2. Weapon 3D Model & Damage
     if (this.weaponTier === 'mace') {
       this.damage = 6;
+    } else if (this.weaponTier === 'knockback_stick') {
+      this.damage = 3;
     } else if (this.weaponTier === 'stone') {
       this.damage = 5;
     } else if (this.weaponTier === 'iron') {
@@ -556,6 +559,20 @@ class Bot {
         this.rightArm.add(this.swordMesh);
       } else if (this.weaponTier === 'mace') {
         this.swordMesh = window.WeaponModelBuilder ? window.WeaponModelBuilder.createMace({ isBot: true }) : null;
+      } else if (this.weaponTier === 'knockback_stick') {
+        const stickGroup = new THREE.Group();
+        const rod = new THREE.Mesh(
+          new THREE.BoxGeometry(0.055, 0.52, 0.055),
+          new THREE.MeshLambertMaterial({ color: 0x8b5a2b, emissive: 0x2b1045, emissiveIntensity: 0.4 })
+        );
+        rod.position.y = 0.22;
+        const tip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.075, 0.09, 0.075),
+          new THREE.MeshBasicMaterial({ color: 0xc084fc })
+        );
+        tip.position.y = 0.46;
+        stickGroup.add(rod, tip);
+        this.swordMesh = stickGroup;
       } else if (window.WeaponModelBuilder) {
         this.swordMesh = window.WeaponModelBuilder.createSword(this.weaponTier, { isBot: true, enchanted: isEnchanted });
       } else {
@@ -616,6 +633,7 @@ class Bot {
     if (this.resources.gold >= 12 && (this.armorTier === 'leather' || this.armorTier === 'chain')) return true;
     if (this.resources.gold >= 7 && (this.weaponTier === 'wood' || this.weaponTier === 'stone')) return true;
     if (this.resources.gold >= 14 && !this.hasBow) return true;
+    if (this.resources.gold >= 5 && !this.hasKnockbackStick) return true;
     if (this.resources.gold >= 3 && this.goldenApples < 2) return true;
 
     // 4. Iron Upgrades
@@ -753,6 +771,14 @@ class Bot {
       this.resources.gold -= 2;
       this.arrowCount += 8;
       boughtSomething = true;
+    }
+
+    // 6.5 Knockback Stick (5 Gold)
+    if (this.resources.gold >= 5 && !this.hasKnockbackStick) {
+      this.resources.gold -= 5;
+      this.hasKnockbackStick = true;
+      boughtSomething = true;
+      window.game.addChatMessage(`${prefix}[${this.name}] 购买了 击退棒！`);
     }
 
     // 7. Golden Apples (3 Gold)
@@ -1130,11 +1156,11 @@ class Bot {
         const nx = knockbackDir.x / kbMag;
         const nz = knockbackDir.z / kbMag;
         const isStrongKb = (kbMag > 1.5);
-        const speed = isStrongKb ? (isKbBrawl ? 36.0 : 28.0) : (isKbBrawl ? 24.0 : 13.5);
+        const speed = isStrongKb ? (isKbBrawl ? 34.0 : 26.0) : (isKbBrawl ? 22.0 : 8.0);
         this.velocity.x = nx * speed;
         this.velocity.z = nz * speed;
-        this.velocity.y = Math.max(this.velocity.y || 0, isStrongKb ? (isKbBrawl ? 10.5 : 9.0) : (isKbBrawl ? 9.0 : 6.2));
-        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isStrongKb ? (isKbBrawl ? 1.15 : 0.95) : (isKbBrawl ? 0.95 : 0.55));
+        this.velocity.y = Math.max(this.velocity.y || 0, isStrongKb ? (isKbBrawl ? 10.0 : 8.8) : (isKbBrawl ? 8.8 : 4.4));
+        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isStrongKb ? (isKbBrawl ? 1.10 : 0.90) : (isKbBrawl ? 0.90 : 0.35));
       }
     }
 
@@ -3133,11 +3159,17 @@ class Bot {
           }
 
           const hitDir = new THREE.Vector3(dx, 0, dz).normalize();
+          const nearVoidEdge = !this.hasGroundBelow(targetPos.x + hitDir.x * 2.5, targetPos.z + hitDir.z * 2.5);
+          const useKbStick = (this.weaponTier === 'knockback_stick') || (this.hasKnockbackStick && (nearVoidEdge || Math.random() < 0.45));
+          const kbDir = useKbStick ? hitDir.clone().multiplyScalar(5.0) : hitDir;
+          if (useKbStick && window.soundManager && typeof window.soundManager.playDing === 'function') {
+            window.soundManager.playDing(980);
+          }
 
           if (target.type === 'player') {
-            window.player.takeDamage(finalDmg, hitDir);
+            window.player.takeDamage(finalDmg, kbDir);
           } else if (target.type === 'bot') {
-            target.entity.takeDamage(finalDmg, hitDir, this.name);
+            target.entity.takeDamage(finalDmg, kbDir, this.name);
           }
 
           // W-Tap Sprint Reset Boost: Brief sprint push for massive knockback

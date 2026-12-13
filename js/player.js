@@ -1864,11 +1864,11 @@ class Player {
       const nx = knockbackDir.x / kbMag;
       const nz = knockbackDir.z / kbMag;
       const isStrongKb = (kbMag > 1.5);
-      const horizSpeed = isKbBrawl ? (isStrongKb ? 34.0 : 24.0) : (isStrongKb ? 24.0 : 13.5);
+      const horizSpeed = isKbBrawl ? (isStrongKb ? 32.0 : 22.0) : (isStrongKb ? 24.0 : 7.8);
       this.velocity.x = nx * horizSpeed;
       this.velocity.z = nz * horizSpeed;
-      this.velocity.y = Math.max(this.velocity.y || 0, isKbBrawl ? 9.0 : (isStrongKb ? 8.5 : 6.2));
-      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isKbBrawl ? 0.85 : (isStrongKb ? 0.85 : 0.50));
+      this.velocity.y = Math.max(this.velocity.y || 0, isKbBrawl ? 8.8 : (isStrongKb ? 8.4 : 4.2));
+      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isKbBrawl ? 0.85 : (isStrongKb ? 0.80 : 0.28));
     }
 
     this.updateHUD();
@@ -2166,7 +2166,7 @@ class Player {
     if (this.knockbackStunTimer > 0) {
       this.knockbackStunTimer = Math.max(0, this.knockbackStunTimer - dt);
     }
-    const accelRate = (this.knockbackStunTimer > 0) ? (dt * 0.6) : (dt * 12.0);
+    const accelRate = (this.knockbackStunTimer > 0) ? (dt * 2.0) : (dt * 12.0);
     this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveX, accelRate);
     this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveZ, accelRate);
 
