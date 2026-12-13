@@ -251,6 +251,8 @@ class BedwarsGame {
       modeName = '极限无床 1v4v4v4';
     } else if (this.selectedMode === 'rush_bedwars') {
       modeName = '⚡ 无限火力起床 2v2v2v2';
+    } else if (this.selectedMode === 'rush_nobed_1v4v4v4') {
+      modeName = '⚡💀 无限火力无床 1v4v4v4';
     } else if (this.selectedMode === '4teams') {
       if (this.selectedTeamSize === 4) modeName = '四队四人 4v4v4v4';
       else if (this.selectedTeamSize === 2) modeName = '四队双人 2v2v2v2';
@@ -449,8 +451,8 @@ class BedwarsGame {
     }
 
     // 2. Voxel World
-    const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4');
-    const isRushBedwars = (mode === 'rush_bedwars');
+    const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4' || mode === 'rush_nobed_1v4v4v4');
+    const isRushBedwars = (mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4');
     const bedwarsLayoutMode = (isNoBed1v4v4v4 || isRushBedwars) ? '4teams' : mode;
     this.world = new VoxelWorld(this.scene);
     this.world.generateWorld(bedwarsLayoutMode, this.currentMap);
@@ -841,7 +843,7 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
-    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars') {
+    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4') {
       if (isRushBedwars && this.player) {
         this.player.armorTier = 'iron';
         this.player.hotbar = [
@@ -950,7 +952,8 @@ class BedwarsGame {
       } else if (isSkyWars) {
         modeTitleEl.innerText = mode === 'skywars_4p' ? '空岛战争 4人混战' : '空岛战争 1v1';
       } else {
-        const modeName = mode === 'rush_bedwars' ? '⚡ 无限火力 2v2v2v2' :
+        const modeName = mode === 'rush_nobed_1v4v4v4' ? '⚡💀 无限火力无床 1v4v4v4' :
+          mode === 'rush_bedwars' ? '⚡ 无限火力 2v2v2v2' :
           mode === 'nobed_1v4v4v4' ? '极限无床 1v4v4v4' : mode === '4teams' ?
           (teamSize === 2 ? '四队双人 2v2v2v2' : '四队单挑 1v1v1v1') :
           (teamSize === 2 ? '双人配合 2v2' : '经典单挑 1v1');
@@ -2180,7 +2183,7 @@ class BedwarsGame {
       }
 
       // Bedwars Match Phase Countdown Display (All phases shown simultaneously)
-      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars') {
+      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4') {
         const phases = [
           { time: 180, label: '💎 钻石 II 级', doneText: '已升级' },
           { time: 360, label: '🟢 绿宝石 II 级', doneText: '已升级' },
@@ -2269,11 +2272,12 @@ class BedwarsGame {
       if (this.isGameRunning) {
         this.matchTime += dt;
 
-        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars') {
-          this.updateBedwarsPhases(this.currentMode === 'rush_bedwars' ? dt * 2 : dt);
+        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4') {
+          const isRush = (this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4');
+          this.updateBedwarsPhases(isRush ? dt * 2 : dt);
         }
 
-        if (this.currentMode === 'rush_bedwars' && this.player && !this.player.isDead) {
+        if ((this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4') && this.player && !this.player.isDead) {
           this._rushRefillTimer = (this._rushRefillTimer || 0) + dt;
           if (this._rushRefillTimer >= 2.0) {
             this._rushRefillTimer = 0;

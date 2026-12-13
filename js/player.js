@@ -1905,7 +1905,7 @@ class Player {
     // Check if Survival War or Gun Battle respawn
     const isSurvivalRespawn = (window.game && window.game.currentMode === 'survival_war' && !window.game.survivalDuelStarted);
     const isGunRespawn = (window.game && window.game.currentMode === 'gun_battle');
-    const isRushRespawn = (window.game && window.game.currentMode === 'rush_bedwars');
+    const isRushRespawn = (window.game && (window.game.currentMode === 'rush_bedwars' || window.game.currentMode === 'rush_nobed_1v4v4v4'));
 
     // Check if Red Bed is alive (or Survival/Gun Battle respawn)
     if (this.world.bedStatus.red || isSurvivalRespawn || isGunRespawn) {

@@ -96,7 +96,7 @@ class GeneratorManager {
     const botList = Array.isArray(bots) ? bots : (bots ? [bots] : []);
 
     // 1. Spawner intervals
-    const isRushMode = !!(window.game && window.game.currentMode === 'rush_bedwars');
+    const isRushMode = !!(window.game && (window.game.currentMode === 'rush_bedwars' || window.game.currentMode === 'rush_nobed_1v4v4v4'));
     this.spawners.forEach(s => {
       let speedMult = isRushMode ? 4.0 : 1.0;
       if (s.team && window.game && window.game.teamUpgrades && window.game.teamUpgrades[s.team]) {
