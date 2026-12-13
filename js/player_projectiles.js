@@ -405,4 +405,39 @@
     }
     return placed;
   };
+
+  Player.prototype.useRescuePlatform = function () {
+    const cx = Math.round(this.position.x);
+    const cz = Math.round(this.position.z);
+    const cy = Math.floor(this.position.y - 1.5);
+
+    let placed = 0;
+    for (let ox = -2; ox <= 2; ox++) {
+      for (let oz = -2; oz <= 2; oz++) {
+        if (Math.abs(ox) === 2 && Math.abs(oz) === 2) continue;
+        const bx = cx + ox;
+        const bz = cz + oz;
+        if (!this.world.getBlock(bx, cy, bz)) {
+          const bType = (ox === 0 && oz === 0) ? 'GLOWSTONE' : 'RED_WOOL';
+          this.world.setBlock(bx, cy, bz, bType, true);
+          placed++;
+        }
+      }
+    }
+
+    if (this.velocity.y < 0) this.velocity.y = 0;
+    if (this.position.y < cy + 0.65) {
+      this.position.y = cy + 0.65;
+    }
+    this.onGround = true;
+
+    if (window.soundManager) {
+      if (typeof window.soundManager.playPlace === 'function') window.soundManager.playPlace();
+      if (typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1120);
+    }
+    if (window.game) {
+      window.game.addChatMessage(`§b[救援平台] §f已在脚下展开 5×5 安全平台 (${placed} 块)！`);
+    }
+    return placed;
+  };
 })();

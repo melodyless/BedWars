@@ -977,6 +977,7 @@ class Player {
     const isGuardianEgg = currentItem.id === 'guardian_egg';
     const isPortableShop = currentItem.id === 'portable_shop';
     const isPopupTower = currentItem.id === 'popup_tower';
+    const isRescuePlatform = currentItem.id === 'rescue_platform';
 
     if (isPotion) {
       this.drinkPotion(currentItem, 'hotbar', this.selectedSlot);
@@ -1052,6 +1053,12 @@ class Player {
       this.consumeHeldItem();
       if (typeof this.buildPopupTower === 'function') {
         this.buildPopupTower(origin, dir);
+      }
+      return;
+    } else if (isRescuePlatform) {
+      this.consumeHeldItem();
+      if (typeof this.useRescuePlatform === 'function') {
+        this.useRescuePlatform();
       }
       return;
     }

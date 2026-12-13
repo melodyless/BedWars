@@ -854,7 +854,8 @@ class BedwarsGame {
           { id: 'wool', name: '羊毛 x64', type: 'block', blockType: 'WOOL_RED', count: 64 },
           { id: 'shears', name: '剪刀', type: 'tool', count: 1 },
           { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
-          null, null
+          { id: 'rescue_platform', name: '救援平台', type: 'utility', count: 1 },
+          null
         ];
         this.player.updateHUD();
         this.player.updateHeldItemVisual();

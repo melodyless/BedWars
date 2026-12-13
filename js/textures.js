@@ -1121,6 +1121,18 @@ const TextureGenerator = {
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(13, 18, 6, 7);
         break;
+      case 'rescue_platform':
+        // Cyan/Blue Rescue Platform with Glowing Center
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(4, 11, 24, 10);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(6, 13, 20, 6);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(13, 13, 6, 6);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(15, 6, 2, 5);
+        ctx.fillRect(12, 8, 8, 2);
+        break;
       case 'tnt':
         ctx.fillStyle = '#b91c1c';
         ctx.fillRect(5, 5, 22, 22);

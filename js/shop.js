@@ -62,6 +62,7 @@ class ShopManager {
         { id: 'guardian_egg', name: '铁傀儡守卫蛋', type: 'utility', count: 1, currency: 'iron', price: 120, desc: '右键召唤友方铁傀儡守卫，自动攻击靠近基地的敌人！' },
         { id: 'portable_shop', name: '便携商店 (随身购买)', type: 'utility', count: 1, currency: 'iron', price: 24, desc: '右键随时随地打开商店购买装备，无需跑回基地！' },
         { id: 'popup_tower', name: '速建防御塔 (3x3碉堡)', type: 'utility', count: 1, currency: 'iron', price: 24, desc: '右键放置瞬间筑起红队羊毛防御碉堡，抢占高地挡箭！' },
+        { id: 'rescue_platform', name: '救援平台 (5x5浮空垫)', type: 'utility', count: 1, currency: 'gold', price: 6, desc: '掉落虚空时右键使用，瞬间在脚下生成5×5安全平台并止坠！' },
         { id: 'ender_pearl', name: '末影珍珠', type: 'utility', count: 1, currency: 'emerald', price: 4 }
       ],
       upgrades: [
