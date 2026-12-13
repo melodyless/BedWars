@@ -2223,7 +2223,7 @@ class Player {
     }
 
     // 5. Void threshold check
-    if (this.position.y < -9) {
+    if (this.position.y < -36) {
       this.die('void');
     }
 

@@ -1436,7 +1436,7 @@ class Bot {
     }
 
     // Void Check
-    if (this.position.y < -9) {
+    if (this.position.y < -36) {
       this.die('void');
     }
   }
