@@ -2187,7 +2187,7 @@ class Player {
     if (this.knockbackStunTimer > 0) {
       this.knockbackStunTimer = Math.max(0, this.knockbackStunTimer - dt);
     }
-    const accelRate = (this.knockbackStunTimer > 0) ? (dt * 2.0) : (dt * 12.0);
+    const accelRate = (this.knockbackStunTimer > 0) ? (!this.onGround ? (dt * 0.35) : (dt * 2.0)) : (dt * 12.0);
     this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveX, accelRate);
     this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveZ, accelRate);
 
