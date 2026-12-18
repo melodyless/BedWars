@@ -61,13 +61,13 @@
       const bz = Math.round(fbMesh.position.z);
 
       const block = this.world.getBlock(bx, by, bz);
-      let hitBot = false;
+      let hitBot = null;
       const botList = (window.game && window.game.bots) ? window.game.bots : (window.bot ? [window.bot] : []);
       for (const b of botList) {
         if (!b || b.isDead || b.team === 'red') continue;
         if (fbMesh.position.distanceTo(b.position) < 1.6) {
-          hitBot = true;
-          b.takeDamage(10, dir, '玩家的火焰弹');
+          hitBot = b;
+          b.takeDamage(10, dir, '玩家的火焰弹', this);
           break;
         }
       }
@@ -92,11 +92,67 @@
             }
           }
         }
+        if (typeof this.applyFireballExplosion === 'function') {
+          this.applyFireballExplosion(fbMesh.position, hitBot);
+        }
         return;
       }
       requestAnimationFrame(animateFireball);
     };
     requestAnimationFrame(animateFireball);
+  };
+
+  Player.prototype.applyFireballExplosion = function (explosionPos, excludeBot = null) {
+    if (!explosionPos) return false;
+    let launched = false;
+
+    // 1. Fireball Jump: strong self-launch when detonated near player
+    if (!this.isDead) {
+      const playerCenter = new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
+      const dist = playerCenter.distanceTo(explosionPos);
+      if (dist < 5.5) {
+        const falloff = Math.max(0.35, 1.0 - dist / 6.0);
+        const dx = playerCenter.x - explosionPos.x;
+        const dz = playerCenter.z - explosionPos.z;
+        const horizDist = Math.hypot(dx, dz);
+        let nx = 0;
+        let nz = 0;
+        if (horizDist >= 0.2) {
+          nx = dx / horizDist;
+          nz = dz / horizDist;
+        } else {
+          nx = -Math.sin(this.yaw);
+          nz = -Math.cos(this.yaw);
+        }
+        const horizSpeed = (horizDist >= 0.2 ? 22.0 : 8.0) * falloff;
+        this.velocity.x = nx * horizSpeed;
+        this.velocity.z = nz * horizSpeed;
+        this.velocity.y = Math.max(this.velocity.y || 0, 11.5 * falloff + 3.5);
+        this.onGround = false;
+        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, 0.85);
+        if (this.health > 2) {
+          this.health -= 1;
+          if (typeof this.updateHUD === 'function') this.updateHUD();
+        }
+        launched = true;
+      }
+    }
+
+    // 2. Splash knockback & damage to nearby enemy bots
+    const botList = (window.game && window.game.bots) ? window.game.bots : (window.bot ? [window.bot] : []);
+    for (const b of botList) {
+      if (!b || b.isDead || b.team === 'red' || b === excludeBot) continue;
+      const d = b.position.distanceTo(explosionPos);
+      if (d < 4.5) {
+        const falloff = Math.max(0.35, 1.0 - d / 5.0);
+        const pushDir = new THREE.Vector3().subVectors(b.position, explosionPos);
+        pushDir.y = 0;
+        if (pushDir.lengthSq() < 0.01) pushDir.set(0, 0, 1);
+        pushDir.normalize().multiplyScalar(3.5 * falloff);
+        b.takeDamage(Math.max(2, Math.round(8 * falloff)), pushDir, '玩家的火焰弹', this);
+      }
+    }
+    return launched;
   };
 
   Player.prototype.placeTNT = function (origin, dir) {
