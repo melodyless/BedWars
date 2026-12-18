@@ -110,8 +110,8 @@
     if (!this.isDead) {
       const playerCenter = new THREE.Vector3(this.position.x, this.position.y + 0.9, this.position.z);
       const dist = playerCenter.distanceTo(explosionPos);
-      if (dist < 5.5) {
-        const falloff = Math.max(0.35, 1.0 - dist / 6.0);
+      if (dist < 6.5) {
+        const falloff = Math.max(0.65, 1.0 - dist / 10.0);
         const dx = playerCenter.x - explosionPos.x;
         const dz = playerCenter.z - explosionPos.z;
         const horizDist = Math.hypot(dx, dz);
@@ -124,15 +124,19 @@
           nx = -Math.sin(this.yaw);
           nz = -Math.cos(this.yaw);
         }
-        const horizSpeed = (horizDist >= 0.2 ? 28.0 : 12.0) * falloff;
+        const horizSpeed = 30.0 * falloff;
         this.velocity.x = nx * horizSpeed;
         this.velocity.z = nz * horizSpeed;
-        this.velocity.y = Math.max(this.velocity.y || 0, 18.0 * falloff + 6.0);
+        this.velocity.y = Math.max(this.velocity.y || 0, 26.0 * falloff + 4.0);
         this.onGround = false;
-        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, 1.35);
+        this.peakAirborneY = this.position.y;
+        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, 1.6);
         if (this.health > 2) {
           this.health -= 1;
           if (typeof this.updateHUD === 'function') this.updateHUD();
+        }
+        if (window.game && typeof window.game.addChatMessage === 'function') {
+          window.game.addChatMessage('§6🔥 [火焰弹跳] 爆炸冲击波将你高高弹飞！');
         }
         launched = true;
       }
