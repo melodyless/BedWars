@@ -124,12 +124,12 @@
           nx = -Math.sin(this.yaw);
           nz = -Math.cos(this.yaw);
         }
-        const horizSpeed = (horizDist >= 0.2 ? 22.0 : 8.0) * falloff;
+        const horizSpeed = (horizDist >= 0.2 ? 28.0 : 12.0) * falloff;
         this.velocity.x = nx * horizSpeed;
         this.velocity.z = nz * horizSpeed;
-        this.velocity.y = Math.max(this.velocity.y || 0, 11.5 * falloff + 3.5);
+        this.velocity.y = Math.max(this.velocity.y || 0, 18.0 * falloff + 6.0);
         this.onGround = false;
-        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, 0.85);
+        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, 1.35);
         if (this.health > 2) {
           this.health -= 1;
           if (typeof this.updateHUD === 'function') this.updateHUD();
