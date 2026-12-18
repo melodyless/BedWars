@@ -954,7 +954,7 @@ class Bot {
       if (window.player && !window.player.isDead && this.team !== 'red') {
         if (fbMesh.position.distanceTo(window.player.position) < 1.6) {
           hitTarget = true;
-          window.player.takeDamage(10, dir);
+          window.player.takeDamage(10, dir, false, this);
         }
       }
 
@@ -964,7 +964,7 @@ class Bot {
           if (otherBot !== this && otherBot.team !== this.team && !otherBot.isDead) {
             if (fbMesh.position.distanceTo(otherBot.position) < 1.6) {
               hitTarget = true;
-              otherBot.takeDamage(10, dir, this.name);
+              otherBot.takeDamage(10, dir, this.name, this);
               break;
             }
           }
@@ -1053,7 +1053,7 @@ class Bot {
         if (arrowGroup.position.distanceTo(playerChest) < 1.25) {
           isStuck = true;
           this.scene.remove(arrowGroup);
-          window.player.takeDamage(6, dir);
+          window.player.takeDamage(6, dir, false, this);
           if (window.soundManager && typeof window.soundManager.playHit === 'function') {
             window.soundManager.playHit();
           }
@@ -1069,7 +1069,7 @@ class Bot {
             if (arrowGroup.position.distanceTo(chest) < 1.25) {
               isStuck = true;
               this.scene.remove(arrowGroup);
-              other.takeDamage(6, dir, this.name + '的弓箭');
+              other.takeDamage(6, dir, this.name + '的弓箭', this);
               return;
             }
           }
@@ -1108,8 +1108,13 @@ class Bot {
     }
   }
 
-  takeDamage(amount, knockbackDir = null, attackerName = '敌人') {
+  takeDamage(amount, knockbackDir = null, attackerName = '敌人', attackerEntity = null) {
     if (this.isDead) return;
+    const resolvedAttacker = attackerEntity || ((attackerName && attackerName.includes('玩家')) ? window.player : null);
+    if (resolvedAttacker) {
+      this.lastAttacker = resolvedAttacker;
+      this.lastAttackTime = performance.now();
+    }
 
     let reduction = 0;
     if (this.armorSlots) {
@@ -1184,13 +1189,27 @@ class Bot {
     this.group.visible = false;
 
     const myTeam = this.teamData[this.team] || this.teamData.blue;
+    const recentAttacker = (this.lastAttacker && (performance.now() - (this.lastAttackTime || 0) <= 10000)) ? this.lastAttacker : null;
+    const killerEntity = recentAttacker || ((cause !== 'void' && killer && killer.includes('玩家')) ? window.player : null);
+
     if (cause === 'void') {
-      window.game.addChatMessage(`${myTeam.prefix}${this.name} 掉进了虚空！`);
+      if (killerEntity) {
+        const kName = (killerEntity === window.player) ? '玩家' : (killerEntity.name || '敌人');
+        window.game.addChatMessage(`${myTeam.prefix}${this.name} 被 §f${kName} §r打进了虚空！`);
+        if (killerEntity === window.player && window.game && typeof window.game.onPlayerKillBot === 'function') {
+          window.game.onPlayerKillBot(this);
+        }
+      } else {
+        window.game.addChatMessage(`${myTeam.prefix}${this.name} 掉进了虚空！`);
+      }
     } else {
       window.game.addChatMessage(`${myTeam.prefix}${this.name} 被 §f${killer} §r击杀了！`);
       if (window.game && typeof window.game.onPlayerKillBot === 'function' && killer && killer.includes('玩家')) {
         window.game.onPlayerKillBot(this);
       }
+    }
+    if (killerEntity && window.game && typeof window.game.transferLootOnKill === 'function') {
+      window.game.transferLootOnKill(this, killerEntity);
     }
 
     // In Gun Battle: 3s respawn at team base and return to zone capture
@@ -1236,6 +1255,8 @@ class Bot {
   respawn() {
     this.isDead = false;
     this.health = this.maxHealth;
+    this.lastAttacker = null;
+    this.lastAttackTime = 0;
     if (window.game && window.game.currentMode === 'gun_battle') {
       this.position.copy(this.spawnPoint);
       this.state = 'CAPTURE_ZONE';
@@ -3167,9 +3188,9 @@ class Bot {
           }
 
           if (target.type === 'player') {
-            window.player.takeDamage(finalDmg, kbDir);
+            window.player.takeDamage(finalDmg, kbDir, false, this);
           } else if (target.type === 'bot') {
-            target.entity.takeDamage(finalDmg, kbDir, this.name);
+            target.entity.takeDamage(finalDmg, kbDir, this.name, this);
           }
 
           // W-Tap Sprint Reset Boost: Brief sprint push for massive knockback

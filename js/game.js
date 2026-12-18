@@ -1524,6 +1524,173 @@ class BedwarsGame {
     this.updateScoreboard();
   }
 
+  transferLootOnKill(victim, killer) {
+    if (!victim || !killer || victim === killer || killer.isDead) return;
+    if (this.currentMode === 'gun_battle') return;
+
+    const isVictimPlayer = (victim === this.player);
+    const isKillerPlayer = (killer === this.player);
+    const lootSummary = [];
+
+    // 1. Transfer Ores / Resources (iron, gold, diamond, emerald)
+    const resList = [
+      { key: 'iron', label: '铁锭' },
+      { key: 'gold', label: '金锭' },
+      { key: 'diamond', label: '钻石' },
+      { key: 'emerald', label: '绿宝石' }
+    ];
+    for (const r of resList) {
+      const amt = (victim.resources && victim.resources[r.key]) ? Math.floor(victim.resources[r.key]) : 0;
+      if (amt > 0) {
+        victim.resources[r.key] = 0;
+        if (isKillerPlayer && typeof killer.addResource === 'function') {
+          killer.addResource(r.key, amt);
+        } else if (killer.resources) {
+          killer.resources[r.key] = (killer.resources[r.key] || 0) + amt;
+        }
+        lootSummary.push(`${r.label}x${amt}`);
+      }
+    }
+
+    // 2. Transfer Equipment (EXCLUDING Armor!)
+    const weaponRank = { wood: 0, knockback_stick: 0, stone: 1, iron: 2, diamond: 3, mace: 3 };
+    const playerWeaponMap = {
+      stone: { id: 'sword_stone', name: '石剑', type: 'weapon', count: 1, damage: 5 },
+      iron: { id: 'sword_iron', name: '铁剑', type: 'weapon', count: 1, damage: 6 },
+      diamond: { id: 'sword_diamond', name: '钻石剑', type: 'weapon', count: 1, damage: 7 },
+      mace: { id: 'mace', name: '重锤', type: 'weapon', weaponType: 'mace', count: 1, damage: 6 }
+    };
+    const equipLabels = [];
+
+    if (isVictimPlayer) {
+      // Player -> Bot (exclude armor!)
+      const slots = [...(victim.hotbar || []), ...(victim.backpack || [])];
+      for (const item of slots) {
+        if (!item || item.type === 'armor') continue;
+        if (item.id === 'sword_stone' || item.id === 'sword_iron' || item.id === 'sword_diamond' || item.id === 'mace') {
+          const tier = item.id === 'mace' ? 'mace' : item.id.replace('sword_', '');
+          if ((weaponRank[tier] || 0) > (weaponRank[killer.weaponTier] || 0)) {
+            killer.weaponTier = tier;
+            equipLabels.push(item.name);
+          }
+        } else if (item.id === 'knockback_stick') {
+          if (!killer.hasKnockbackStick) equipLabels.push('击退棒');
+          killer.hasKnockbackStick = true;
+        } else if (item.type === 'bow' || (item.id && item.id.startsWith('bow_'))) {
+          if (!killer.hasBow) equipLabels.push('弓');
+          killer.hasBow = true;
+        } else if (item.type === 'arrow' || (item.id && item.id.startsWith('arrow_'))) {
+          killer.arrowCount = (killer.arrowCount || 0) + (item.count || 1);
+        } else if (item.id === 'golden_apple') {
+          killer.goldenApples = (killer.goldenApples || 0) + (item.count || 1);
+          equipLabels.push(`金苹果x${item.count || 1}`);
+        } else if (item.id === 'fireball') {
+          killer.fireballs = (killer.fireballs || 0) + (item.count || 1);
+          equipLabels.push(`火焰弹x${item.count || 1}`);
+        } else if (item.id === 'shears') {
+          if (!killer.hasShears) equipLabels.push('剪刀');
+          killer.hasShears = true;
+        } else if (item.type === 'block') {
+          killer.woolCount = (killer.woolCount || 0) + (item.count || 1);
+        }
+      }
+      if (typeof killer.updateEquipmentVisuals === 'function') killer.updateEquipmentVisuals();
+    } else if (isKillerPlayer) {
+      // Bot -> Player (exclude armor!)
+      const hasInHotbar = (id) => (killer.hotbar || []).some(it => it && it.id === id);
+      if (victim.weaponTier && victim.weaponTier !== 'wood' && victim.weaponTier !== 'knockback_stick') {
+        const tmpl = playerWeaponMap[victim.weaponTier];
+        if (tmpl && !hasInHotbar(tmpl.id)) {
+          killer.addItem(Object.assign({}, tmpl));
+          equipLabels.push(tmpl.name);
+        }
+      }
+      if (victim.hasKnockbackStick || victim.weaponTier === 'knockback_stick') {
+        if (!hasInHotbar('knockback_stick')) {
+          killer.addItem({ id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 });
+          equipLabels.push('击退棒');
+        }
+      }
+      if (victim.hasBow && !(killer.hotbar || []).some(it => it && (it.type === 'bow' || (it.id && it.id.startsWith('bow_'))))) {
+        killer.addItem({ id: 'bow_normal', name: '猎弓', type: 'bow', bowType: 'normal', count: 1 });
+        equipLabels.push('猎弓');
+      }
+      if (victim.arrowCount > 0) {
+        killer.addItem({ id: 'arrow_16', name: `箭矢 x${victim.arrowCount}`, type: 'arrow', count: victim.arrowCount });
+        equipLabels.push(`箭矢x${victim.arrowCount}`);
+      }
+      if (victim.goldenApples > 0) {
+        killer.addItem({ id: 'golden_apple', name: '金苹果', type: 'utility', count: victim.goldenApples });
+        equipLabels.push(`金苹果x${victim.goldenApples}`);
+      }
+      if (victim.fireballs > 0) {
+        killer.addItem({ id: 'fireball', name: '火焰弹', type: 'utility', count: victim.fireballs });
+        equipLabels.push(`火焰弹x${victim.fireballs}`);
+      }
+      if (victim.hasShears && !hasInHotbar('shears')) {
+        killer.addItem({ id: 'shears', name: '剪刀', type: 'tool', count: 1 });
+        equipLabels.push('剪刀');
+      }
+      if (victim.woolCount > 0) {
+        const wGive = Math.min(64, victim.woolCount);
+        killer.addItem({ id: 'red_wool', name: '红色羊毛', type: 'block', blockType: 'RED_WOOL', count: wGive });
+        equipLabels.push(`羊毛x${wGive}`);
+      }
+      victim.hasKnockbackStick = false;
+      victim.hasBow = false;
+      victim.arrowCount = 0;
+      victim.goldenApples = 0;
+      victim.fireballs = 0;
+      victim.hasShears = false;
+      victim.woolCount = 0;
+      if (typeof killer.updateHUD === 'function') killer.updateHUD();
+      if (typeof killer.updateHeldItemVisual === 'function') killer.updateHeldItemVisual();
+    } else {
+      // Bot -> Bot (exclude armor!)
+      if ((weaponRank[victim.weaponTier] || 0) > (weaponRank[killer.weaponTier] || 0)) {
+        killer.weaponTier = victim.weaponTier;
+        equipLabels.push(victim.weaponTier);
+      }
+      if (victim.hasKnockbackStick || victim.weaponTier === 'knockback_stick') {
+        if (!killer.hasKnockbackStick) equipLabels.push('击退棒');
+        killer.hasKnockbackStick = true;
+      }
+      if (victim.hasBow) {
+        if (!killer.hasBow) equipLabels.push('弓');
+        killer.hasBow = true;
+      }
+      if (victim.arrowCount > 0) killer.arrowCount = (killer.arrowCount || 0) + victim.arrowCount;
+      if (victim.goldenApples > 0) {
+        killer.goldenApples = (killer.goldenApples || 0) + victim.goldenApples;
+        equipLabels.push(`金苹果x${victim.goldenApples}`);
+      }
+      if (victim.fireballs > 0) {
+        killer.fireballs = (killer.fireballs || 0) + victim.fireballs;
+        equipLabels.push(`火焰弹x${victim.fireballs}`);
+      }
+      if (victim.hasShears) killer.hasShears = true;
+      if (victim.woolCount > 0) killer.woolCount = (killer.woolCount || 0) + victim.woolCount;
+      victim.hasKnockbackStick = false;
+      victim.hasBow = false;
+      victim.arrowCount = 0;
+      victim.goldenApples = 0;
+      victim.fireballs = 0;
+      victim.hasShears = false;
+      victim.woolCount = 0;
+      if (typeof killer.updateEquipmentVisuals === 'function') killer.updateEquipmentVisuals();
+    }
+
+    const allLoot = [...lootSummary, ...equipLabels];
+    if (allLoot.length > 0) {
+      const vName = isVictimPlayer ? '玩家' : (victim.name || '敌人');
+      if (isKillerPlayer) {
+        this.addChatMessage(`§e[战利品] §f获得 §c${vName} §f的矿石与装备：§a${allLoot.join('、')}`);
+      } else {
+        this.addChatMessage(`§7[战利品] §f${killer.name} §7收走了 §f${vName} §7的矿石与装备 (${allLoot.length}项)`);
+      }
+    }
+  }
+
   onPlayerKillBot(bot) {
     this.playerKillstreak = (this.playerKillstreak || 0) + 1;
     const streak = this.playerKillstreak;

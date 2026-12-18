@@ -1827,8 +1827,12 @@ class Player {
     this.updateHUD();
   }
 
-  takeDamage(amount, knockbackDir = null, isGunDamage = false) {
+  takeDamage(amount, knockbackDir = null, isGunDamage = false, attacker = null) {
     if (this.isDead) return;
+    if (attacker) {
+      this.lastAttacker = attacker;
+      this.lastAttackTime = performance.now();
+    }
 
     // Pause passive regen for 3.5s when taking damage
     this.regenCooldown = 3.5;
@@ -1903,10 +1907,18 @@ class Player {
     }
     this.updateEffectsHUD();
 
+    const killer = (this.lastAttacker && (performance.now() - (this.lastAttackTime || 0) <= 10000)) ? this.lastAttacker : null;
     if (cause === 'void') {
-      window.game.addChatMessage('§c玩家 掉进了虚空！');
+      if (killer) {
+        window.game.addChatMessage(`§c玩家 被 §f${killer.name || '敌人'} §c打进了虚空！`);
+      } else {
+        window.game.addChatMessage('§c玩家 掉进了虚空！');
+      }
     } else {
-      window.game.addChatMessage('§c玩家 被 蓝队人机 击杀了！');
+      window.game.addChatMessage(`§c玩家 被 §f${(killer && killer.name) ? killer.name : '蓝队人机'} §c击杀了！`);
+    }
+    if (killer && window.game && typeof window.game.transferLootOnKill === 'function') {
+      window.game.transferLootOnKill(this, killer);
     }
 
     // Check if Survival War or Gun Battle respawn
@@ -1979,6 +1991,8 @@ class Player {
   respawn() {
     this.isDead = false;
     this.health = this.maxHealth;
+    this.lastAttacker = null;
+    this.lastAttackTime = 0;
     if (this.spawnPoint) {
       this.position.copy(this.spawnPoint);
     } else {
