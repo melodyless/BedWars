@@ -2250,7 +2250,75 @@ class Bot {
     return bestBed;
   }
 
+  runTntRunAI(dt) {
+    if (!this.world) return;
+    this.tntRetargetTimer = Math.max(0, (this.tntRetargetTimer || 0) - dt);
+    const by = Math.round(this.position.y - 0.6);
+    const vSet = (window.game && window.game.vanishingSet) ? window.game.vanishingSet : null;
+
+    const isSafeBlock = (bx, bz) => {
+      if (!this.world.getBlock(bx, by, bz)) return false;
+      if (vSet && vSet.has(`${bx},${by},${bz}`)) return false;
+      return true;
+    };
+
+    const needNewTarget = !this.tntTarget
+      || this.tntRetargetTimer <= 0
+      || Math.hypot(this.tntTarget.x - this.position.x, this.tntTarget.z - this.position.z) < 1.6
+      || !isSafeBlock(this.tntTarget.x, this.tntTarget.z);
+
+    if (needNewTarget) {
+      let best = null;
+      for (let i = 0; i < 16; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = 3 + Math.random() * 6;
+        const cx = Math.round(this.position.x + Math.cos(ang) * r);
+        const cz = Math.round(this.position.z + Math.sin(ang) * r);
+        if (cx * cx + cz * cz > 144) continue;
+        if (isSafeBlock(cx, cz)) {
+          best = { x: cx, z: cz };
+          break;
+        }
+      }
+      if (!best) {
+        best = { x: 0, z: 0 };
+      }
+      this.tntTarget = best;
+      this.tntRetargetTimer = 0.65 + Math.random() * 0.5;
+    }
+
+    const dx = this.tntTarget.x - this.position.x;
+    const dz = this.tntTarget.z - this.position.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    const nx = dx / dist;
+    const nz = dz / dist;
+    this.targetYaw = Math.atan2(nx, nz);
+
+    if (!(this.knockbackStunTimer > 0)) {
+      const spd = this.sprintSpeed * 0.92;
+      this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, nx * spd, Math.min(1, dt * 10.0));
+      this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, nz * spd, Math.min(1, dt * 10.0));
+    }
+
+    // Jump over vanishing blocks or 1-2 block gaps ahead
+    const aheadBx = Math.round(this.position.x + nx * 1.2);
+    const aheadBz = Math.round(this.position.z + nz * 1.2);
+    const curBx = Math.round(this.position.x);
+    const curBz = Math.round(this.position.z);
+    if (this.onGround && this.jumpCooldown <= 0) {
+      if (!isSafeBlock(aheadBx, aheadBz) || (vSet && vSet.has(`${curBx},${by},${curBz}`))) {
+        this.velocity.y = this.jumpForce;
+        this.onGround = false;
+        this.jumpCooldown = 0.55;
+      }
+    }
+  }
+
   runAIStateMachine(dt, player, allBots) {
+    if (window.game && window.game.currentMode === 'tnt_run') {
+      this.runTntRunAI(dt);
+      return;
+    }
     const myTeam = this.teamData[this.team] || this.teamData.blue;
     const { target, dist } = this.findTarget(player, allBots);
     this.currentTarget = target;
@@ -3291,7 +3359,8 @@ class Bot {
   hasGroundBelow(posX, posZ) {
     const isSchoolBR = (window.game && window.game.currentMode === 'school_br');
     const isPVP = (window.game && window.game.currentMode === 'pvp_1v1');
-    if (isSchoolBR || isPVP) return true; // Full arena maps without floating islands/void
+    const isTntRun = (window.game && window.game.currentMode === 'tnt_run');
+    if (isSchoolBR || isPVP || isTntRun) return true; // Full arena maps or TNT Run gap-jumping
 
     const footBx = Math.floor(posX + 0.5);
     const footBz = Math.floor(posZ + 0.5);
