@@ -129,39 +129,64 @@ class SoundManager {
     const text = phrases[streak] || (streak >= 6 ? 'Godlike!' : '');
     if (!text) return;
 
-    // Synthesize punchy announcement chime
+    // Epic stadium impact boom + rising brass fanfare
     if (this.ctx) {
       this.resume();
       const dest = this.getDest();
       if (dest) {
         const t = this.ctx.currentTime;
-        const notes = streak >= 4 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
-        notes.forEach((freq, idx) => {
+        // Sub-bass impact drop
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(140, t);
+        sub.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+        subGain.gain.setValueAtTime(0.001, t);
+        subGain.gain.linearRampToValueAtTime(0.24, t + 0.015);
+        subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+        sub.connect(subGain);
+        subGain.connect(dest);
+        sub.start(t);
+        sub.stop(t + 0.4);
+
+        // Rising brass-style fanfare chord
+        const chord = streak >= 5
+          ? [392.0, 523.25, 659.25, 783.99, 1046.5]
+          : (streak >= 3 ? [392.0, 493.88, 587.33, 783.99] : [392.0, 523.25, 659.25]);
+        chord.forEach((freq, idx) => {
           const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
           const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          const st = t + idx * 0.065;
+          osc.type = 'sawtooth';
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2200, t);
+          const st = t + idx * 0.055;
           osc.frequency.setValueAtTime(freq, st);
           gain.gain.setValueAtTime(0.001, st);
-          gain.gain.linearRampToValueAtTime(0.09, st + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
-          osc.connect(gain);
+          gain.gain.linearRampToValueAtTime(0.08, st + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, st + 0.34);
+          osc.connect(filter);
+          filter.connect(gain);
           gain.connect(dest);
           osc.start(st);
-          osc.stop(st + 0.23);
+          osc.stop(st + 0.35);
         });
       }
     }
 
-    // Voice shout via Web Speech API (if supported & unmuted)
+    // Expressive announcer voice via Web Speech API (prefer Natural/Online voices)
     try {
       if (!this.isMuted && typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function') {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'en-US';
-        utter.rate = 1.08;
-        utter.pitch = 1.05;
-        utter.volume = 0.85;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const preferred = voices.find(v => /en/i.test(v.lang) && /Natural|Online|Aria|Guy|Jenny|Google/i.test(v.name))
+          || voices.find(v => /en/i.test(v.lang));
+        if (preferred) utter.voice = preferred;
+        utter.rate = streak >= 6 ? 0.92 : (1.12 + Math.min(streak - 2, 3) * 0.04);
+        utter.pitch = streak >= 6 ? 0.82 : (1.12 + Math.min(streak - 2, 3) * 0.06);
+        utter.volume = 0.95;
         window.speechSynthesis.speak(utter);
       }
     } catch (e) {}
