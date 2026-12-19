@@ -509,7 +509,12 @@ class BedwarsGame {
       }
     }
     this.enderChest = { iron: 0, gold: 0, diamond: 0, emerald: 0 };
-    this.teamUpgrades.red = { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false };
+    this.teamUpgrades = {
+      red: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false },
+      blue: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false },
+      green: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false },
+      yellow: { sharpness: 0, protection: 0, forge: 1, healPool: false, trap: false, miningFatigue: false, counterTrap: false }
+    };
     window.shopManager = this.shopManager;
 
     const resDisplay = document.getElementById('resources-display');
@@ -2550,24 +2555,52 @@ class BedwarsGame {
           }
         }
 
-        // Enemy Team Base Trap check against Player (Magic Milk grants 30s immunity)
-        if (this.player && !this.player.isDead && (!this.player.effects || !(this.player.effects.milk > 0))) {
-          const enemyBedCoords = { blue: [0, -62], green: [-62, 0], yellow: [62, 0] };
-          for (const et of ['blue', 'green', 'yellow']) {
-            const upg = this.teamUpgrades[et];
-            if (!upg || (!upg.trap && !upg.miningFatigue)) continue;
-            const [bx, bz] = enemyBedCoords[et];
+        // Enemy Team Base Trap check against Player & Enemy Bots (Magic Milk grants 30s immunity)
+        const bedCoordsMap = { blue: [0, -62], green: [62, 0], yellow: [-62, 0] };
+        const teamNamesMap = { blue: '蓝队', green: '绿队', yellow: '黄队' };
+        for (const et of ['blue', 'green', 'yellow']) {
+          const upg = this.teamUpgrades[et];
+          if (!upg || (!upg.trap && !upg.miningFatigue && !upg.counterTrap)) continue;
+          const [bx, bz] = bedCoordsMap[et];
+
+          if (this.player && !this.player.isDead && (!this.player.effects || !(this.player.effects.milk > 0))) {
             if (Math.hypot(this.player.position.x - bx, this.player.position.z - bz) < 8.5) {
               if (upg.trap) {
                 upg.trap = false;
                 this.player.velocity.multiplyScalar(0.35);
                 if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(520);
-                this.addChatMessage(`§c[敌方陷阱] 你触发了${et === 'blue' ? '蓝队' : et === 'green' ? '绿队' : '黄队'}的警戒陷阱，移动被短暂减速！`);
+                this.addChatMessage(`§c[敌方陷阱] 你触发了${teamNamesMap[et]}的警戒陷阱，移动被短暂减速！`);
               }
               if (upg.miningFatigue) {
                 upg.miningFatigue = false;
                 if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(440);
-                this.addChatMessage(`§9[敌方陷阱] 你触发了挖掘疲劳陷阱！（可用魔法牛奶提前免疫）`);
+                this.addChatMessage(`§9[敌方陷阱] 你触发了${teamNamesMap[et]}的挖掘疲劳陷阱！（可用魔法牛奶提前免疫）`);
+              }
+              if (upg.counterTrap) {
+                upg.counterTrap = false;
+                if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(560);
+                this.addChatMessage(`§e[敌方陷阱] 你触发了${teamNamesMap[et]}的反击陷阱，敌方全员警觉！`);
+              }
+            }
+          }
+
+          if (this.bots) {
+            for (const b of this.bots) {
+              if (!b || b.isDead || b.team === et || b.team === 'red') continue;
+              if (Math.hypot(b.position.x - bx, b.position.z - bz) < 8.5) {
+                if (upg.trap) {
+                  upg.trap = false;
+                  b.velocity.multiplyScalar(0.3);
+                  this.addChatMessage(`§e[基地陷阱] ${b.name} 触发了${teamNamesMap[et]}的警戒陷阱！`);
+                }
+                if (upg.miningFatigue) {
+                  upg.miningFatigue = false;
+                  b.miningFatigueTimer = 10.0;
+                }
+                if (upg.counterTrap) {
+                  upg.counterTrap = false;
+                }
+                break;
               }
             }
           }

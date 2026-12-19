@@ -618,11 +618,17 @@ class Bot {
     if (this.resources.iron >= 20 && this.pickaxeTier === 'none') return true;
 
     // 1. Emerald Gear
+    if (this.resources.emerald >= 10 && this.weaponTier !== 'mace') return true;
     if (this.resources.emerald >= 6 && this.armorTier !== 'diamond') return true;
-    if (this.resources.emerald >= 4 && this.weaponTier !== 'diamond') return true;
+    if (this.resources.emerald >= 4 && this.weaponTier !== 'diamond' && this.weaponTier !== 'mace') return true;
 
-    // 2. Team Diamond Upgrades
+    // 2. Team Diamond Upgrades & Traps
     if (tu) {
+      if (this.world.bedStatus[this.team]) {
+        if (this.resources.diamond >= 1 && !tu.trap) return true;
+        if (this.resources.diamond >= 2 && !tu.miningFatigue) return true;
+        if (this.resources.diamond >= 2 && !tu.counterTrap) return true;
+      }
       if (this.resources.diamond >= 4 && tu.sharpness === 0) return true;
       if (this.resources.diamond >= 2 && tu.protection === 0) return true;
       if (this.resources.diamond >= 4 && tu.protection === 1) return true;
@@ -661,16 +667,46 @@ class Bot {
       window.game.addChatMessage(`${prefix}[${this.name}] 成功装备了 钻石盔甲！`);
     }
 
-    // 2. Diamond Sword (4 Emeralds) - Top Weapon Priority
-    if (this.resources.emerald >= 4 && this.weaponTier !== 'diamond') {
+    // 1.5 Mace (10 Emeralds) - High-Ground Smash Weapon
+    if (this.resources.emerald >= 10 && this.weaponTier !== 'mace') {
+      this.resources.emerald -= 10;
+      this.weaponTier = 'mace';
+      this.hasMace = true;
+      boughtSomething = true;
+      window.game.addChatMessage(`${prefix}[${this.name}] 成功装备了 重锤 (Mace)！`);
+    }
+
+    // 2. Diamond Sword (4 Emeralds) - Top Sword Priority
+    if (this.resources.emerald >= 4 && this.weaponTier !== 'diamond' && this.weaponTier !== 'mace') {
       this.resources.emerald -= 4;
       this.weaponTier = 'diamond';
       boughtSomething = true;
       window.game.addChatMessage(`${prefix}[${this.name}] 成功装备了 钻石剑！`);
     }
 
-    // --- Team Diamond Upgrades ---
+    // --- Team Diamond Upgrades & Base Traps ---
     if (tu) {
+      if (this.world && this.world.bedStatus && this.world.bedStatus[this.team]) {
+        if (this.resources.diamond >= 1 && !tu.trap) {
+          this.resources.diamond -= 1;
+          tu.trap = true;
+          boughtSomething = true;
+          window.game.addChatMessage(`${prefix}[${this.name}] 为基地购买了 警戒陷阱！`);
+        }
+        if (this.resources.diamond >= 2 && !tu.miningFatigue) {
+          this.resources.diamond -= 2;
+          tu.miningFatigue = true;
+          boughtSomething = true;
+          window.game.addChatMessage(`${prefix}[${this.name}] 为基地购买了 挖掘疲劳陷阱！`);
+        }
+        if (this.resources.diamond >= 2 && !tu.counterTrap) {
+          this.resources.diamond -= 2;
+          tu.counterTrap = true;
+          boughtSomething = true;
+          window.game.addChatMessage(`${prefix}[${this.name}] 为基地购买了 反击陷阱！`);
+        }
+      }
+
       // Sharpened Swords (4 Diamonds)
       if (this.resources.diamond >= 4 && tu.sharpness === 0) {
         this.resources.diamond -= 4;
@@ -3136,10 +3172,17 @@ class Bot {
           this.targetYaw = Math.atan2(dx, dz);
         }
 
-        // 4. Smooth grounded strafe combat (no hopping in place!)
+        // 4. Mace Leap-Smash: bots holding a Mace actively leap high to land crushing smash hits!
+        const hasMaceNow = (this.weaponTier === 'mace' || this.hasMace);
+        if (hasMaceNow && curDist < 4.5 && this.onGround && this.jumpCooldown <= 0) {
+          this.velocity.y = 11.5;
+          this.onGround = false;
+          this.jumpCooldown = 1.6;
+        }
 
-        // 5. Melee Sword Attack
-        if (curDist < 3.2 && this.attackCooldown <= 0) {
+        // 5. Melee Sword / Mace Attack
+        const meleeRange = hasMaceNow ? 3.6 : 3.2;
+        if (curDist < meleeRange && this.attackCooldown <= 0) {
           this.attackCooldown = this.baseAttackInterval;
 
           // Swing arm animation
@@ -3158,6 +3201,7 @@ class Bot {
             const maceBonus = Math.floor(heightAdv) * 6;
             finalDmg = 6 + maceBonus + teamSharp;
             if (heightAdv >= 1.0) {
+              if (this.velocity.y < 0) this.velocity.y = 0;
               if (window.soundManager && typeof window.soundManager.playHeavySmash === 'function') {
                 window.soundManager.playHeavySmash();
               } else {
