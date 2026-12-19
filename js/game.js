@@ -1918,13 +1918,23 @@ class BedwarsGame {
       const colors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0xa855f7];
       window.WeaponModelBuilder.spawnHitSparks(this.world, bot.position, colors[streak % colors.length]);
     }
+    if (streak >= 2 && window.soundManager && typeof window.soundManager.playKillstreakShout === 'function') {
+      window.soundManager.playKillstreakShout(streak);
+    }
     if (streak === 2) {
+      this.showBigBanner('§6★ DOUBLE KILL! ★', '完成双杀！势头正盛！');
       this.addChatMessage('§e🔥 [连杀播报] 玩家完成 §6双杀 (Double Kill)§e！');
     } else if (streak === 3) {
+      this.showBigBanner('§c★ TRIPLE KILL! ★', '完成三杀！势不可挡！');
       this.addChatMessage('§6🔥 [连杀播报] 玩家完成 §c三杀 (Triple Kill)§6！势不可挡！');
     } else if (streak === 4) {
+      this.showBigBanner('§d★ QUADRA KILL! ★', '完成四杀！主宰战场！');
       this.addChatMessage('§c🔥 [连杀播报] 玩家完成 §d四杀 (Quadra Kill)§c！主宰战场！');
-    } else if (streak >= 5) {
+    } else if (streak === 5) {
+      this.showBigBanner('§b★ PENTA KILL! ★', '五杀超神！无人能挡！');
+      this.addChatMessage('§d★ [超神连杀] 玩家完成 §b五杀 (Penta Kill)§d！无人能挡！');
+    } else if (streak >= 6) {
+      this.showBigBanner(`§d★ GODLIKE (${streak}连杀)! ★`, '超神暴走，无人能敌！');
       this.addChatMessage(`§d★ [超神连杀] 玩家已达 §b${streak} 连杀§d！无人能挡！`);
     }
   }

@@ -91,41 +91,80 @@ class SoundManager {
     osc.stop(t + 0.04);
   }
 
-  // 2. Item pickup ding: Pure, soothing water-drop bell (Minecraft XP / Item ding)
+  // 2. Item pickup pop: Soft, warm, non-piercing marimba pop
   playPickup() {
     if (!this.ctx) return;
     this.resume();
-    if (this.throttle('pickup', 60)) return; // prevent deafening multi-pickup
+    if (this.throttle('pickup', 110)) return; // prevent rapid-pickup clutter
     const t = this.ctx.currentTime;
     const dest = this.getDest();
     if (!dest) return;
 
-    // Harmonic bell pair (Pure sine with soft decay)
-    const baseFreq = 880 * Math.pow(1.05946, Math.floor(Math.random() * 5)); // Pentatonic pitch
-
+    const baseFreq = 420 * Math.pow(1.05946, Math.floor(Math.random() * 5));
     const osc = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 
     osc.type = 'sine';
     osc.frequency.setValueAtTime(baseFreq, t);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, t + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.38, t + 0.06);
 
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(baseFreq * 2.0, t);
-    osc2.frequency.exponentialRampToValueAtTime(baseFreq * 2.7, t + 0.08);
-
-    gain.gain.setValueAtTime(0.12, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.055, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
 
     osc.connect(gain);
-    osc2.connect(gain);
     gain.connect(dest);
 
     osc.start(t);
-    osc2.start(t);
-    osc.stop(t + 0.13);
-    osc2.stop(t + 0.13);
+    osc.stop(t + 0.09);
+  }
+
+  playKillstreakShout(streak) {
+    const phrases = {
+      2: 'Double Kill!',
+      3: 'Triple Kill!',
+      4: 'Quadra Kill!',
+      5: 'Penta Kill!'
+    };
+    const text = phrases[streak] || (streak >= 6 ? 'Godlike!' : '');
+    if (!text) return;
+
+    // Synthesize punchy announcement chime
+    if (this.ctx) {
+      this.resume();
+      const dest = this.getDest();
+      if (dest) {
+        const t = this.ctx.currentTime;
+        const notes = streak >= 4 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const st = t + idx * 0.065;
+          osc.frequency.setValueAtTime(freq, st);
+          gain.gain.setValueAtTime(0.001, st);
+          gain.gain.linearRampToValueAtTime(0.09, st + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(st);
+          osc.stop(st + 0.23);
+        });
+      }
+    }
+
+    // Voice shout via Web Speech API (if supported & unmuted)
+    try {
+      if (!this.isMuted && typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function') {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 1.08;
+        utter.pitch = 1.05;
+        utter.volume = 0.85;
+        window.speechSynthesis.speak(utter);
+      }
+    } catch (e) {}
   }
 
   // 3. Attack swing: Soft, crisp air whoosh (no harsh radio static)
