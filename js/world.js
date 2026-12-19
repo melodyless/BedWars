@@ -870,6 +870,155 @@ class VoxelWorld {
     }
   }
 
+  generateTntRunMap() {
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    const layers = [
+      { y: 12, blockA: 'WOOL_RED', blockB: 'WOOL_YELLOW' },
+      { y: 6, blockA: 'QUARTZ', blockB: 'PURPUR' },
+      { y: 0, blockA: 'STONE_BRICK', blockB: 'MOSSY_STONE_BRICK' }
+    ];
+    const r = 13;
+    for (const layer of layers) {
+      for (let x = -r; x <= r; x++) {
+        for (let z = -r; z <= r; z++) {
+          const dist = Math.hypot(x, z);
+          if (dist > r + 0.5) continue;
+          const bType = ((x + z) % 2 === 0) ? layer.blockA : layer.blockB;
+          this.setBlock(x, layer.y, z, bType, true);
+        }
+      }
+    }
+  }
+
+  generateMaceAerialMap() {
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    // Central high spire (y = 8)
+    for (let x = -3; x <= 3; x++) {
+      for (let z = -3; z <= 3; z++) {
+        if (Math.hypot(x, z) > 3.5) continue;
+        this.setBlock(x, 8, z, (x + z) % 2 === 0 ? 'PURPUR' : 'QUARTZ', false);
+        this.setBlock(x, 7, z, 'OBSIDIAN', false);
+      }
+    }
+    this.setBlock(0, 9, 0, 'GLOWSTONE', false);
+
+    // 4 Medium cardinal platforms (y = 4)
+    const medBases = [
+      { cx: 0, cz: 11 }, { cx: 0, cz: -11 },
+      { cx: 11, cz: 0 }, { cx: -11, cz: 0 }
+    ];
+    for (const p of medBases) {
+      for (let ox = -2; ox <= 2; ox++) {
+        for (let oz = -2; oz <= 2; oz++) {
+          this.setBlock(p.cx + ox, 4, p.cz + oz, (ox + oz) % 2 === 0 ? 'STONE_BRICK' : 'QUARTZ', false);
+        }
+      }
+    }
+
+    // 4 Diagonal high-ground pillars (y = 11)
+    const highPillars = [
+      { cx: 9, cz: 9 }, { cx: -9, cz: 9 },
+      { cx: 9, cz: -9 }, { cx: -9, cz: -9 }
+    ];
+    for (const hp of highPillars) {
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          this.setBlock(hp.cx + ox, 11, hp.cz + oz, 'GOLD_BLOCK', false);
+        }
+      }
+    }
+
+    // Low safety catch ring at y = 0
+    for (let x = -14; x <= 14; x++) {
+      for (let z = -14; z <= 14; z++) {
+        const d = Math.hypot(x, z);
+        if (d >= 10.5 && d <= 14.2) {
+          this.setBlock(x, 0, z, ((x + z) % 2 === 0) ? 'PURPUR' : 'STONE_BRICK', false);
+        }
+      }
+    }
+  }
+
+  generateParkourMap() {
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    const fillPad = (cx, y, cz, half, mat) => {
+      for (let ox = -half; ox <= half; ox++) {
+        for (let oz = -half; oz <= half; oz++) {
+          this.setBlock(cx + ox, y, cz + oz, mat, false);
+        }
+      }
+    };
+
+    // Start Platform (z = 0..4, y = 0)
+    fillPad(0, 0, 2, 2, 'QUARTZ');
+    this.setBlock(0, 0, 2, 'GLOWSTONE', false);
+
+    // Stage 1: Basic ascending jumps (z = -3 to -18, y = 0..3)
+    const stage1 = [
+      { x: 0, y: 0, z: -3, m: 'WOOL_RED' },
+      { x: 2, y: 1, z: -6, m: 'WOOL_YELLOW' },
+      { x: -1, y: 1, z: -10, m: 'WOOL_RED' },
+      { x: 1, y: 2, z: -14, m: 'WOOL_YELLOW' },
+      { x: 0, y: 3, z: -18, m: 'PURPUR' }
+    ];
+    for (const s of stage1) {
+      fillPad(s.x, s.y, s.z, 1, s.m);
+    }
+
+    // Checkpoint 1 (z = -22, y = 3)
+    fillPad(0, 3, -22, 1, 'GOLD_BLOCK');
+    this.setBlock(0, 3, -22, 'GLOWSTONE', false);
+
+    // Stage 2: Ice Speed Jumps (z = -26 to -42, y = 3..6)
+    const stage2 = [
+      { x: 0, y: 3, z: -26, m: 'PACKED_ICE' },
+      { x: -2, y: 4, z: -30, m: 'PACKED_ICE' },
+      { x: 2, y: 5, z: -34, m: 'PACKED_ICE' },
+      { x: 0, y: 5, z: -38, m: 'QUARTZ' },
+      { x: 0, y: 6, z: -42, m: 'PACKED_ICE' }
+    ];
+    for (const s of stage2) {
+      fillPad(s.x, s.y, s.z, 1, s.m);
+    }
+
+    // Checkpoint 2 (z = -46, y = 6)
+    fillPad(0, 6, -46, 1, 'GOLD_BLOCK');
+    this.setBlock(0, 6, -46, 'GLOWSTONE', false);
+
+    // Stage 3: Pillar Hop Climb (z = -50 to -66, y = 7..10)
+    const stage3 = [
+      { x: 2, y: 7, z: -50, m: 'PURPUR' },
+      { x: -2, y: 8, z: -54, m: 'PURPUR' },
+      { x: 1, y: 9, z: -58, m: 'QUARTZ' },
+      { x: -1, y: 9, z: -62, m: 'PURPUR' },
+      { x: 0, y: 10, z: -66, m: 'QUARTZ' }
+    ];
+    for (const s of stage3) {
+      this.setBlock(s.x, s.y, s.z, s.m, false);
+      this.setBlock(s.x + 1, s.y, s.z, s.m, false);
+      this.setBlock(s.x, s.y, s.z - 1, s.m, false);
+      this.setBlock(s.x + 1, s.y, s.z - 1, s.m, false);
+    }
+
+    // Checkpoint 3 (z = -70, y = 10)
+    fillPad(0, 10, -70, 1, 'GOLD_BLOCK');
+    this.setBlock(0, 10, -70, 'GLOWSTONE', false);
+
+    // Stage 4: Final Sprint Jumps (z = -74 to -82, y = 10..12)
+    const stage4 = [
+      { x: -2, y: 10, z: -74, m: 'WOOL_RED' },
+      { x: 2, y: 11, z: -78, m: 'WOOL_YELLOW' },
+      { x: 0, y: 12, z: -82, m: 'PURPUR' }
+    ];
+    for (const s of stage4) {
+      fillPad(s.x, s.y, s.z, 1, s.m);
+    }
+
+    // Finish Victory Platform (z = -88, y = 12)
+    fillPad(0, 12, -88, 2, 'EMERALD_BLOCK');
+    this.setBlock(0, 12, -88, 'GLOWSTONE', false);
+  }
+
   // Generate Multi-Theme Bedwars Floating Island World with Distinct Layouts
   generateWorld(mode = '2teams', mapType = 'boogie') {
     this.mode = mode;
@@ -887,6 +1036,12 @@ class VoxelWorld {
       this.generatePvPArena();
     } else if (mode === 'knockback_brawl' || mapType === 'kb_arena') {
       this.generateKnockbackArena();
+    } else if (mode === 'tnt_run' || mapType === 'tnt_run') {
+      this.generateTntRunMap();
+    } else if (mode === 'mace_aerial' || mapType === 'mace_aerial') {
+      this.generateMaceAerialMap();
+    } else if (mode === 'parkour' || mapType === 'parkour') {
+      this.generateParkourMap();
     } else if (mode.startsWith('skywars') || mapType === 'skywars') {
       this.generateSkyWarsMap(mode);
     } else if (mapType === 'castle') {

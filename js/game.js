@@ -247,6 +247,12 @@ class BedwarsGame {
       modeName = '⚔️ 纯粹 PVP 决斗';
     } else if (this.selectedMode === 'knockback_brawl') {
       modeName = '🥊 虚空击退死斗 8人乱斗';
+    } else if (this.selectedMode === 'tnt_run') {
+      modeName = '💣 掘地求生 8人跑酷';
+    } else if (this.selectedMode === 'mace_aerial') {
+      modeName = '🪽 重锤风弹空战 8人';
+    } else if (this.selectedMode === 'parkour') {
+      modeName = '🏃 浮空极限跑酷';
     } else if (this.selectedMode === 'skywars_1v1') {
       modeName = '🏝️ 空岛战争 1v1';
     } else if (this.selectedMode === 'skywars_4p') {
@@ -400,6 +406,12 @@ class BedwarsGame {
       this.currentMap = 'gun_arena';
     } else if (mode === 'knockback_brawl') {
       this.currentMap = 'kb_arena';
+    } else if (mode === 'tnt_run') {
+      this.currentMap = 'tnt_run';
+    } else if (mode === 'mace_aerial') {
+      this.currentMap = 'mace_aerial';
+    } else if (mode === 'parkour') {
+      this.currentMap = 'parkour';
     } else if (mode === 'survival_war') {
       this.currentMap = 'survival';
     } else if (mode === 'school_br') {
@@ -483,12 +495,26 @@ class BedwarsGame {
     // 4. Resource Generators & Shop NPCs
     const isPvp = (mode === 'pvp_1v1');
     const isKnockbackBrawl = (mode === 'knockback_brawl');
+    const isTntRun = (mode === 'tnt_run');
+    const isMaceAerial = (mode === 'mace_aerial');
+    const isParkour = (mode === 'parkour');
     const isSkyWars = (mode && mode.startsWith('skywars'));
     const isSchoolBR = (mode === 'school_br');
     const isSurvivalWar = (mode === 'survival_war');
     const isGunBattle = (mode === 'gun_battle');
     this.kbArenaRadius = 14;
     this.kbShrinkTimer = 20;
+    this.vanishingBlocks = [];
+    this.vanishingSet = new Set();
+    this.tntRunTickTimer = 0;
+    this.parkourCheckpoint = 0;
+    this.parkourFalls = 0;
+    this.parkourCheckpoints = [
+      { x: 0, y: 1.0, z: 2 },
+      { x: 0, y: 4.0, z: -22 },
+      { x: 0, y: 7.0, z: -46 },
+      { x: 0, y: 11.0, z: -70 }
+    ];
     if (this.player) {
       this.player.maxHealth = isGunBattle ? 40 : 20;
       this.player.health = this.player.maxHealth;
@@ -504,7 +530,7 @@ class BedwarsGame {
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
-    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.generatorManager.initSpawners(bedwarsLayoutMode, mapType);
     }
 
@@ -513,7 +539,7 @@ class BedwarsGame {
     } else {
       this.shopManager.player = this.player;
     }
-    if (!isPvp && !isKnockbackBrawl && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.shopManager.initVillagerNPCs(bedwarsLayoutMode);
       if (this.world) {
         this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
@@ -530,7 +556,7 @@ class BedwarsGame {
 
     const resDisplay = document.getElementById('resources-display');
     if (resDisplay) {
-      resDisplay.style.display = (isPvp || isKnockbackBrawl || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
+      resDisplay.style.display = (isPvp || isKnockbackBrawl || isTntRun || isMaceAerial || isParkour || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
     }
     const xpWrap = document.getElementById('res-xp-wrap');
     if (xpWrap) {
@@ -542,7 +568,82 @@ class BedwarsGame {
     }
 
     // 5. Spawn Bots & Configure Equipment based on Mode
-    if (isKnockbackBrawl) {
+    if (isTntRun) {
+      this.teams = ['red', 'tnt_1', 'tnt_2', 'tnt_3', 'tnt_4', 'tnt_5', 'tnt_6', 'tnt_7'];
+      this.player.position.set(0, 13.0, 9);
+      this.player.spawnPoint = new THREE.Vector3(0, 13.0, 9);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'none';
+      this.player.hotbar = [
+        { id: 'wind_charge', name: '风弹 x4', type: 'utility', projectileType: 'wind_charge', count: 4 },
+        { id: 'rescue_platform', name: '救援平台', type: 'utility', count: 1 },
+        { id: 'golden_apple', name: '金苹果', type: 'utility', count: 1 },
+        null, null, null, null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      const tntNames = ['疾跑侠·阿飞', '踏空王·小凯', '跳跳虎·老王', '雪地跑手·阿杰', '闪避大师·林哥', '轻功侠·大壮', '跑酷王·小羽'];
+      for (let i = 0; i < 7; i++) {
+        const ang = ((i + 1) / 8) * Math.PI * 2;
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `tnt_${i + 1}`,
+          name: tntNames[i],
+          team: `tnt_${i + 1}`,
+          difficulty,
+          spawnPos: { x: Math.sin(ang) * 9, y: 13.0, z: Math.cos(ang) * 9 },
+          initialState: 'COMBAT',
+          initialWeapon: 'wood',
+          initialArmor: 'none'
+        }));
+      }
+    } else if (isMaceAerial) {
+      this.teams = ['red', 'aer_1', 'aer_2', 'aer_3', 'aer_4', 'aer_5', 'aer_6', 'aer_7'];
+      this.player.position.set(0, 5.0, 11);
+      this.player.spawnPoint = new THREE.Vector3(0, 5.0, 11);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'iron';
+      this.player.hotbar = [
+        { id: 'mace', name: '重锤', type: 'weapon', weaponType: 'mace', count: 1, damage: 6 },
+        { id: 'wind_charge', name: '风弹 x16', type: 'utility', projectileType: 'wind_charge', count: 16 },
+        { id: 'fireball', name: '烈焰弹 x6', type: 'utility', count: 6 },
+        { id: 'rescue_platform', name: '救援平台 x2', type: 'utility', count: 2 },
+        { id: 'golden_apple', name: '金苹果 x3', type: 'utility', count: 3 },
+        null, null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      const aerSpawns = [
+        { x: 0, y: 5.0, z: -11 }, { x: 11, y: 5.0, z: 0 }, { x: -11, y: 5.0, z: 0 },
+        { x: 9, y: 12.0, z: 9 }, { x: -9, y: 12.0, z: 9 }, { x: 9, y: 12.0, z: -9 }, { x: -9, y: 12.0, z: -9 }
+      ];
+      const aerNames = ['雷神·阿飞', '空降兵·小凯', '重锤王·老王', '天降正义·阿杰', '风行者·林哥', '陨石坠·大壮', '云巅战神·小羽'];
+      for (let i = 0; i < 7; i++) {
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `aer_${i + 1}`,
+          name: aerNames[i],
+          team: `aer_${i + 1}`,
+          difficulty,
+          spawnPos: aerSpawns[i],
+          initialState: 'COMBAT',
+          initialWeapon: 'mace',
+          initialArmor: 'iron'
+        }));
+      }
+    } else if (isParkour) {
+      this.teams = ['red'];
+      this.player.position.set(0, 1.0, 2);
+      this.player.spawnPoint = new THREE.Vector3(0, 1.0, 2);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'none';
+      this.player.hotbar = [null, null, null, null, null, null, null, null, null];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+    } else if (isKnockbackBrawl) {
       this.teams = ['red', 'kb_1', 'kb_2', 'kb_3', 'kb_4', 'kb_5', 'kb_6', 'kb_7'];
       this.player.position.set(0, 0.8, 10);
       this.player.spawnPoint = new THREE.Vector3(0, 0.8, 10);
@@ -957,6 +1058,9 @@ class BedwarsGame {
     if (sbTitleEl) {
       if (isGunBattle) sbTitleEl.innerText = 'GUN BATTLE';
       else if (isKnockbackBrawl) sbTitleEl.innerText = 'KNOCKBACK BRAWL';
+      else if (isTntRun) sbTitleEl.innerText = 'TNT RUN';
+      else if (isMaceAerial) sbTitleEl.innerText = 'MACE AERIAL';
+      else if (isParkour) sbTitleEl.innerText = 'SKY PARKOUR';
       else if (isSurvivalWar) sbTitleEl.innerText = 'SURVIVAL WAR';
       else if (isSchoolBR) sbTitleEl.innerText = 'BATTLE ROYALE';
       else if (isPvp) sbTitleEl.innerText = '1V1 DUEL';
@@ -968,6 +1072,12 @@ class BedwarsGame {
         modeTitleEl.innerText = '🔫 方块枪战 · 8v8 抢占ABCDE';
       } else if (isKnockbackBrawl) {
         modeTitleEl.innerText = '🥊 虚空击退死斗 · 8人乱斗';
+      } else if (isTntRun) {
+        modeTitleEl.innerText = '💣 掘地求生 · 8人踏空跑酷';
+      } else if (isMaceAerial) {
+        modeTitleEl.innerText = '🪽 重锤风弹空战 · 8人乱斗';
+      } else if (isParkour) {
+        modeTitleEl.innerText = '🏃 浮空极限跑酷 · 竞速通关';
       } else if (isSurvivalWar) {
         modeTitleEl.innerText = '🌲 生存战争 · 16人4队决战';
       } else if (isSchoolBR) {
@@ -1361,6 +1471,79 @@ class BedwarsGame {
     if (changed) {
       this.player.updateHUD();
       this.player.updateHeldItemVisual();
+    }
+  }
+
+  updateTntRun(dt) {
+    if (!this.world) return;
+    this.tntRunTickTimer = (this.tntRunTickTimer || 0) + dt;
+    if (this.tntRunTickTimer >= 0.06) {
+      this.tntRunTickTimer = 0;
+      const entities = [];
+      if (this.player && !this.player.isDead) entities.push(this.player);
+      if (this.bots) {
+        for (const b of this.bots) {
+          if (b && !b.isDead) entities.push(b);
+        }
+      }
+      for (const ent of entities) {
+        const bx = Math.round(ent.position.x);
+        const by = Math.round(ent.position.y - 0.6);
+        const bz = Math.round(ent.position.z);
+        const key = `${bx},${by},${bz}`;
+        if (!this.vanishingSet.has(key) && this.world.getBlock(bx, by, bz)) {
+          this.vanishingSet.add(key);
+          this.vanishingBlocks.push({ bx, by, bz, key, timer: 0.38 });
+        }
+      }
+    }
+    for (let i = this.vanishingBlocks.length - 1; i >= 0; i--) {
+      const vb = this.vanishingBlocks[i];
+      vb.timer -= dt;
+      if (vb.timer <= 0) {
+        this.world.removeBlock(vb.bx, vb.by, vb.bz);
+        this.vanishingBlocks.splice(i, 1);
+      }
+    }
+  }
+
+  updateParkour(dt) {
+    if (!this.player || this.player.isDead) return;
+    const p = this.player.position;
+    if (this.parkourCheckpoint < 1 && p.z <= -20.5 && p.y >= 2.5) {
+      this.parkourCheckpoint = 1;
+      this.player.spawnPoint = new THREE.Vector3(0, 4.0, -22);
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1020);
+      this.addChatMessage('§e[浮空跑酷] §a到达存档点 1/3（冰道加速段）！');
+      this.updateScoreboard();
+    } else if (this.parkourCheckpoint < 2 && p.z <= -44.5 && p.y >= 5.5) {
+      this.parkourCheckpoint = 2;
+      this.player.spawnPoint = new THREE.Vector3(0, 7.0, -46);
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1120);
+      this.addChatMessage('§e[浮空跑酷] §a到达存档点 2/3（高空跳柱段）！');
+      this.updateScoreboard();
+    } else if (this.parkourCheckpoint < 3 && p.z <= -68.5 && p.y >= 9.5) {
+      this.parkourCheckpoint = 3;
+      this.player.spawnPoint = new THREE.Vector3(0, 11.0, -70);
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1220);
+      this.addChatMessage('§e[浮空跑酷] §a到达存档点 3/3（终极冲刺段）！');
+      this.updateScoreboard();
+    }
+
+    if (p.z <= -85.5 && p.y >= 11.5) {
+      this.victory();
+      return;
+    }
+
+    const cp = this.parkourCheckpoints[this.parkourCheckpoint] || this.parkourCheckpoints[0];
+    if (p.y < cp.y - 6.5) {
+      this.parkourFalls = (this.parkourFalls || 0) + 1;
+      p.set(cp.x, cp.y, cp.z);
+      this.player.velocity.set(0, 0, 0);
+      this.player.onGround = false;
+      if (window.soundManager && typeof window.soundManager.playHit === 'function') window.soundManager.playHit();
+      this.addChatMessage(`§c[浮空跑酷] 失足坠落！已瞬移回存档点 ${this.parkourCheckpoint}（累计失误 ${this.parkourFalls} 次）`);
+      this.updateScoreboard();
     }
   }
 
@@ -1826,7 +2009,7 @@ class BedwarsGame {
   }
 
   checkMatchOutcome() {
-    if (this.currentMode === 'gun_battle') return;
+    if (this.currentMode === 'gun_battle' || this.currentMode === 'parkour') return;
 
     if (this.currentMode === 'survival_war') {
       if (!this.survivalDuelStarted) return;
@@ -1916,6 +2099,66 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'tnt_run') {
+      this.showBigBanner('§6★ 掘地求生 · 跑酷王者！ ★', '所有对手都已坠落虚空，你是最后幸存者！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§6★ 掘地求生 · 胜利！ ★';
+          stats.innerHTML = `
+            🏆 最终排名: #1 / 8<br>
+            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
+    }
+
+    if (this.currentMode === 'mace_aerial') {
+      this.showBigBanner('§6★ 重锤风弹空战 · 制空霸主！ ★', '你用重锤与风弹称霸了高空！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§6★ 重锤风弹空战 · 胜利！ ★';
+          stats.innerHTML = `
+            🏆 最终排名: #1 / 8<br>
+            🔨 淘汰击杀: ${this.kills}<br>
+            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
+    }
+
+    if (this.currentMode === 'parkour') {
+      const clearTime = this.matchTime.toFixed(2);
+      this.showBigBanner('§a★ 浮空极限跑酷 · 通关成功！ ★', `通关用时 ${clearTime} 秒 · 失误 ${this.parkourFalls || 0} 次`);
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§a★ 跑酷通关！ ★';
+          stats.innerHTML = `
+            ⏱️ 竞速通关用时: <b>${clearTime} 秒</b><br>
+            🔄 坠落重置次数: ${this.parkourFalls || 0} 次<br>
+            🚩 通过存档点: 3 / 3
+          `;
+          modal.style.display = 'block';
+        }
+      }, 1800);
+      return;
     }
 
     if (this.currentMode === 'knockback_brawl') {
@@ -2028,6 +2271,32 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'tnt_run' || this.currentMode === 'mace_aerial') {
+      let aliveBots = 0;
+      for (const b of this.bots) {
+        if (!b.isDead) aliveBots++;
+      }
+      const rank = aliveBots + 1;
+      const modeTitle = this.currentMode === 'tnt_run' ? '掘地求生淘汰' : '空战淘汰出局';
+      this.showBigBanner('§c你已被淘汰！', `最终排名: #${rank} / 8`);
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = `§c${modeTitle}`;
+          stats.innerHTML = `
+            最终排名: #${rank} / 8<br>
+            淘汰对手: ${this.kills}<br>
+            存活用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2200);
+      return;
     }
 
     if (this.currentMode === 'knockback_brawl') {
@@ -2199,6 +2468,41 @@ class BedwarsGame {
     const finalKillsEl = document.getElementById('sb-final-kills');
     const bedsEl = document.getElementById('sb-beds');
     const teamsContainer = document.getElementById('sb-teams-container');
+
+    if (this.currentMode === 'tnt_run' || this.currentMode === 'mace_aerial' || this.currentMode === 'parkour') {
+      if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
+      if (emeTimerEl && emeTimerEl.parentElement) emeTimerEl.parentElement.style.display = 'none';
+      if (killsEl) killsEl.innerText = this.kills;
+      if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
+      if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
+
+      if (teamsContainer) {
+        if (this.currentMode === 'parkour') {
+          teamsContainer.innerHTML = `
+            <div style="font-size:13px;color:#4ade80;font-weight:bold;margin-bottom:4px;">🏃 向正前方(-Z)跳跃冲刺！</div>
+            <div style="font-size:12px;color:#e2e8f0;line-height:1.6;">
+              🚩 存档点: <b style="color:#fbbf24;">${this.parkourCheckpoint || 0} / 3</b><br>
+              ⏱️ 竞速计时: <b style="color:#38bdf8;">${this.matchTime.toFixed(1)} 秒</b><br>
+              🔄 坠落次数: <b style="color:#f87171;">${this.parkourFalls || 0}</b>
+            </div>
+          `;
+        } else {
+          let alive = (this.player && !this.player.isDead) ? 1 : 0;
+          for (const b of this.bots) {
+            if (!b.isDead) alive++;
+          }
+          const tip = this.currentMode === 'tnt_run' ? '💣 脚下踩过方块 0.4s 后消失！' : '🪽 用风弹起飞，重锤高空砸击！';
+          teamsContainer.innerHTML = `
+            <div style="font-size:13px;color:#fbbf24;font-weight:bold;margin-bottom:4px;">${tip}</div>
+            <div style="font-size:12px;color:#e2e8f0;line-height:1.6;">
+              👥 存活人数: <b style="color:#4ade80;">${alive} / 8</b><br>
+              ⏱️ 比赛用时: <b style="color:#38bdf8;">${Math.floor(this.matchTime)} 秒</b>
+            </div>
+          `;
+        }
+      }
+      return;
+    }
 
     if (this.currentMode === 'knockback_brawl') {
       if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
@@ -2521,6 +2825,25 @@ class BedwarsGame {
         if (this.currentMode === 'survival_war' && window.survivalUI) {
           window.survivalUI.updateFurnaces(dt);
         }
+        if (this.currentMode === 'tnt_run') {
+          this.updateTntRun(dt);
+        }
+
+        if (this.currentMode === 'parkour') {
+          this.updateParkour(dt);
+        }
+
+        if (this.currentMode === 'mace_aerial' && this.player && !this.player.isDead) {
+          this._aerialRefillTimer = (this._aerialRefillTimer || 0) + dt;
+          if (this._aerialRefillTimer >= 2.5) {
+            this._aerialRefillTimer = 0;
+            const wc = this.player.hotbar.find(it => it && it.id === 'wind_charge');
+            if (wc && wc.count < 8) { wc.count = 16; this.player.updateHUD(); }
+            const fb = this.player.hotbar.find(it => it && it.id === 'fireball');
+            if (fb && fb.count < 3) { fb.count = 6; this.player.updateHUD(); }
+          }
+        }
+
         if (this.currentMode === 'knockback_brawl' && this.kbArenaRadius > 5) {
           this.kbShrinkTimer -= dt;
           if (this.kbShrinkTimer <= 0) {
