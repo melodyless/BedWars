@@ -126,6 +126,7 @@
           <div class="res-item"><span class="res-icon res-gold"></span> 金锭: <span id="res-gold-count">0</span></div>
           <div class="res-item"><span class="res-icon res-diamond"></span> 钻石: <span id="res-diamond-count">0</span></div>
           <div class="res-item"><span class="res-icon res-emerald"></span> 绿宝石: <span id="res-emerald-count">0</span></div>
+          <div class="res-item" id="res-xp-wrap" style="display:none;color:#a3e635;font-weight:bold;">✨ Lv.<span id="res-xp-lvl">0</span> (<span id="res-xp">0</span> XP)</div>
         </div>
 
         <!-- Health & Armor status bars -->
@@ -450,6 +451,18 @@
               <span class="mode-name">⚡💀 无限火力无床 1v4v4v4</span>
               <span class="mode-desc">红队1人无床 · 4倍产矿 · 无限风弹火球</span>
             </button>
+            <button class="mode-btn" data-mode="xp_2v2v2v2" data-teamsize="2">
+              <span class="mode-name">✨ 经验起床 2v2v2v2</span>
+              <span class="mode-desc">拾矿击杀涨经验 · 经验等级换神装</span>
+            </button>
+            <button class="mode-btn" data-mode="xp_4v4v4v4" data-teamsize="4">
+              <span class="mode-name">✨ 经验起床 4v4v4v4</span>
+              <span class="mode-desc">16人4队经验乱斗 · 等级买装备</span>
+            </button>
+            <button class="mode-btn" data-mode="xp_nobed_1v4v4v4" data-teamsize="4">
+              <span class="mode-name">✨💀 经验无床 1v4v4v4</span>
+              <span class="mode-desc">红队1人无床 · 经验升级硬刚三队</span>
+            </button>
             <button class="mode-btn" data-mode="school_br" data-teamsize="1">
               <span class="mode-name">🐔 校园吃鸡 16人混战</span>
               <span class="mode-desc">3层教学楼 · 操场搜箱角逐</span>
@@ -608,18 +621,18 @@
   <script src="js/world.js?v=20261213_01"></script>
   <script src="js/world_maps.js?v=20261212_06"></script>
   <script src="js/generators.js?v=20261213_02"></script>
-  <script src="js/player.js?v=20261218_05"></script>
+  <script src="js/player.js?v=20261219_02"></script>
   <script src="js/player_projectiles.js?v=20261218_04"></script>
-  <script src="js/bot.js?v=20261219_01"></script>
+  <script src="js/bot.js?v=20261219_02"></script>
   <script src="js/bot_nav.js?v=20261212_09"></script>
   <script src="js/boss.js?v=20261122_04"></script>
   <script src="js/teammate.js?v=20261212_02"></script>
-  <script src="js/shop.js?v=20261213_04"></script>
+  <script src="js/shop.js?v=20261219_02"></script>
   <script src="js/survival_ui.js?v=20261127_03"></script>
   <script src="js/gun_battle.js?v=20261129_08"></script>
   <script src="js/touch.js?v=20261129_05"></script>
   <script src="js/stats.js?v=20261206_01"></script>
   <script src="js/settings.js?v=20261212_01"></script>
-  <script src="js/game.js?v=20261219_01"></script>
+  <script src="js/game.js?v=20261219_02"></script>
 </body>
 </html>

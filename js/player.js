@@ -1699,7 +1699,26 @@ class Player {
     }
   }
 
+  grantXp(amount) {
+    if (!amount || amount <= 0) return;
+    this.xp = (this.xp || 0) + amount;
+    const newLvl = Math.floor(this.xp / 20);
+    if (newLvl > (this.xpLevel || 0)) {
+      this.xpLevel = newLvl;
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+        window.soundManager.playDing(1260);
+      }
+    }
+    this.updateHUD();
+  }
+
   addResource(type, amount) {
+    if (window.game && typeof window.game.isXpMode === 'function' && window.game.isXpMode()) {
+      const xpPerUnit = { iron: 1, gold: 3, diamond: 8, emerald: 15 };
+      if (xpPerUnit[type]) {
+        this.grantXp(xpPerUnit[type] * amount);
+      }
+    }
     if (this.resources[type] !== undefined) {
       this.resources[type] += amount;
       this.updateHUD();
@@ -2610,6 +2629,10 @@ class Player {
     if (goldEl) goldEl.innerText = this.resources.gold;
     if (diamondEl) diamondEl.innerText = this.resources.diamond;
     if (emeraldEl) emeraldEl.innerText = this.resources.emerald;
+    const xpLvlEl = document.getElementById('res-xp-lvl');
+    const xpEl = document.getElementById('res-xp');
+    if (xpLvlEl) xpLvlEl.innerText = this.xpLevel || 0;
+    if (xpEl) xpEl.innerText = this.xp || 0;
 
     // 4. Hotbar Slots
     const hotbarEl = document.getElementById('hotbar');

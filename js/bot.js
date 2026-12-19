@@ -659,6 +659,33 @@ class Bot {
     const prefix = myTeam.prefix;
     const tu = (window.game && window.game.teamUpgrades && window.game.teamUpgrades[this.team]) ? window.game.teamUpgrades[this.team] : null;
 
+    // 0. XP Bedwars Mode: convert accumulated XP into gear upgrades
+    if (window.game && typeof window.game.isXpMode === 'function' && window.game.isXpMode()) {
+      this.xp = this.xp || 0;
+      if (this.xp >= 120 && this.armorTier !== 'diamond') {
+        this.xp -= 120;
+        this.armorTier = 'diamond';
+        boughtSomething = true;
+        window.game.addChatMessage(`${prefix}[${this.name}] 消耗经验升级了 钻石盔甲！`);
+      }
+      if (this.xp >= 100 && this.weaponTier !== 'diamond' && this.weaponTier !== 'mace') {
+        this.xp -= 100;
+        this.weaponTier = 'diamond';
+        boughtSomething = true;
+        window.game.addChatMessage(`${prefix}[${this.name}] 消耗经验升级了 钻石剑！`);
+      }
+      if (this.xp >= 60 && (this.armorTier === 'leather' || this.armorTier === 'chain')) {
+        this.xp -= 60;
+        this.armorTier = 'iron';
+        boughtSomething = true;
+      }
+      if (this.xp >= 40 && (this.weaponTier === 'wood' || this.weaponTier === 'stone')) {
+        this.xp -= 40;
+        this.weaponTier = 'iron';
+        boughtSomething = true;
+      }
+    }
+
     // 1. Diamond Armor (6 Emeralds) - Top Gear Priority
     if (this.resources.emerald >= 6 && this.armorTier !== 'diamond') {
       this.resources.emerald -= 6;

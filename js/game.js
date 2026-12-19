@@ -224,6 +224,10 @@ class BedwarsGame {
     }
   }
 
+  isXpMode(mode = this.currentMode) {
+    return !!(mode && (mode === 'xp_2v2v2v2' || mode === 'xp_4v4v4v4' || mode === 'xp_nobed_1v4v4v4'));
+  }
+
   initGame() {
     this.setupMode(this.selectedMode, this.selectedTeamSize, this.selectedDifficulty, this.selectedMap);
     this.updateStartButtonSummary();
@@ -253,6 +257,12 @@ class BedwarsGame {
       modeName = '⚡ 无限火力起床 2v2v2v2';
     } else if (this.selectedMode === 'rush_nobed_1v4v4v4') {
       modeName = '⚡💀 无限火力无床 1v4v4v4';
+    } else if (this.selectedMode === 'xp_2v2v2v2') {
+      modeName = '✨ 经验起床 2v2v2v2';
+    } else if (this.selectedMode === 'xp_4v4v4v4') {
+      modeName = '✨ 经验起床 4v4v4v4';
+    } else if (this.selectedMode === 'xp_nobed_1v4v4v4') {
+      modeName = '✨💀 经验无床 1v4v4v4';
     } else if (this.selectedMode === '4teams') {
       if (this.selectedTeamSize === 4) modeName = '四队四人 4v4v4v4';
       else if (this.selectedTeamSize === 2) modeName = '四队双人 2v2v2v2';
@@ -451,9 +461,10 @@ class BedwarsGame {
     }
 
     // 2. Voxel World
-    const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4' || mode === 'rush_nobed_1v4v4v4');
+    const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4' || mode === 'rush_nobed_1v4v4v4' || mode === 'xp_nobed_1v4v4v4');
     const isRushBedwars = (mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4');
-    const bedwarsLayoutMode = (isNoBed1v4v4v4 || isRushBedwars) ? '4teams' : mode;
+    const isXpBedwars = this.isXpMode(mode);
+    const bedwarsLayoutMode = (isNoBed1v4v4v4 || isRushBedwars || isXpBedwars) ? '4teams' : mode;
     this.world = new VoxelWorld(this.scene);
     this.world.generateWorld(bedwarsLayoutMode, this.currentMap);
     if (isNoBed1v4v4v4) {
@@ -520,6 +531,14 @@ class BedwarsGame {
     const resDisplay = document.getElementById('resources-display');
     if (resDisplay) {
       resDisplay.style.display = (isPvp || isKnockbackBrawl || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
+    }
+    const xpWrap = document.getElementById('res-xp-wrap');
+    if (xpWrap) {
+      xpWrap.style.display = isXpBedwars ? 'flex' : 'none';
+    }
+    if (this.player) {
+      this.player.xp = 0;
+      this.player.xpLevel = 0;
     }
 
     // 5. Spawn Bots & Configure Equipment based on Mode
@@ -848,7 +867,7 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
-    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4') {
+    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4' || isXpBedwars) {
       if (isRushBedwars && this.player) {
         this.player.armorTier = 'iron';
         this.player.hotbar = [
@@ -958,7 +977,10 @@ class BedwarsGame {
       } else if (isSkyWars) {
         modeTitleEl.innerText = mode === 'skywars_4p' ? '空岛战争 4人混战' : '空岛战争 1v1';
       } else {
-        const modeName = mode === 'rush_nobed_1v4v4v4' ? '⚡💀 无限火力无床 1v4v4v4' :
+        const modeName = mode === 'xp_nobed_1v4v4v4' ? '✨💀 经验无床 1v4v4v4' :
+          mode === 'xp_4v4v4v4' ? '✨ 经验起床 4v4v4v4' :
+          mode === 'xp_2v2v2v2' ? '✨ 经验起床 2v2v2v2' :
+          mode === 'rush_nobed_1v4v4v4' ? '⚡💀 无限火力无床 1v4v4v4' :
           mode === 'rush_bedwars' ? '⚡ 无限火力 2v2v2v2' :
           mode === 'nobed_1v4v4v4' ? '极限无床 1v4v4v4' : mode === '4teams' ?
           (teamSize === 2 ? '四队双人 2v2v2v2' : '四队单挑 1v1v1v1') :
@@ -1379,6 +1401,10 @@ class BedwarsGame {
       this.addChatMessage('§4[起床战争] 红队的床已被敌人摧毁！红队成员将无法再次复活！');
     } else {
       this.bedsBroken++;
+      if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
+        this.player.grantXp(100);
+        this.addChatMessage('§a[经验起床] 拆床成功！获得 §e+100 XP§a！');
+      }
       this.showBigBanner(`${tCol}${tName}的床已被摧毁！`, '该队伍将无法再次复活！');
       this.addChatMessage(`${tCol}[起床战争] ${tName}的床已被破坏！${tName}成员将无法再次复活！`);
     }
@@ -1698,6 +1724,9 @@ class BedwarsGame {
 
   onPlayerKillBot(bot) {
     this.playerKillstreak = (this.playerKillstreak || 0) + 1;
+    if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
+      this.player.grantXp(50);
+    }
     const streak = this.playerKillstreak;
     if (window.soundManager && typeof window.soundManager.playDing === 'function') {
       window.soundManager.playDing(720 + Math.min(streak, 6) * 110);
@@ -2356,7 +2385,7 @@ class BedwarsGame {
       }
 
       // Bedwars Match Phase Countdown Display (All phases shown simultaneously)
-      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4') {
+      if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4' || this.isXpMode()) {
         const phases = [
           { time: 180, label: '💎 钻石 II 级', doneText: '已升级' },
           { time: 360, label: '🟢 绿宝石 II 级', doneText: '已升级' },
@@ -2445,9 +2474,24 @@ class BedwarsGame {
       if (this.isGameRunning) {
         this.matchTime += dt;
 
-        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4') {
+        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4' || this.isXpMode()) {
           const isRush = (this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4');
           this.updateBedwarsPhases(isRush ? dt * 2 : dt);
+        }
+
+        if (this.isXpMode()) {
+          this._xpTickTimer = (this._xpTickTimer || 0) + dt;
+          if (this._xpTickTimer >= 1.0) {
+            this._xpTickTimer = 0;
+            if (this.player && !this.player.isDead && typeof this.player.grantXp === 'function') {
+              this.player.grantXp(2);
+            }
+            if (this.bots) {
+              for (const b of this.bots) {
+                if (b && !b.isDead) b.xp = (b.xp || 0) + 2;
+              }
+            }
+          }
         }
 
         if ((this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4') && this.player && !this.player.isDead) {

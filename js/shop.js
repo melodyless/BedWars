@@ -380,6 +380,15 @@ class ShopManager {
     return null;
   }
 
+  getXpLevelCost(item) {
+    if (!item || item.costs) return 0;
+    const p = item.price || 1;
+    if (item.currency === 'iron') return Math.max(1, Math.ceil(p / 16));
+    if (item.currency === 'gold') return Math.max(1, Math.ceil(p / 2));
+    if (item.currency === 'diamond') return Math.max(1, p);
+    return Math.max(2, Math.ceil(p * 1.5));
+  }
+
   renderCategoryItems() {
     const grid = document.getElementById('shop-items-grid');
     if (!grid) return;
@@ -470,7 +479,9 @@ class ShopManager {
           item.currency === 'iron' ? '铁锭' :
           item.currency === 'gold' ? '金锭' :
           item.currency === 'diamond' ? '钻石' : '绿宝石';
-        priceTag.innerText = `${item.price} ${currencyName}`;
+        const isXp = !!(window.game && typeof window.game.isXpMode === 'function' && window.game.isXpMode());
+        const xpLv = isXp ? this.getXpLevelCost(item) : 0;
+        priceTag.innerText = isXp ? `${item.price} ${currencyName} · ✨${xpLv}级` : `${item.price} ${currencyName}`;
       }
       card.appendChild(priceTag);
 
@@ -515,11 +526,20 @@ class ShopManager {
     } else {
       const userRes = this.player.resources[item.currency];
       const currencyName = resNames[item.currency] || '绿宝石';
+      const isXp = !!(window.game && typeof window.game.isXpMode === 'function' && window.game.isXpMode());
+      const xpLv = isXp ? this.getXpLevelCost(item) : 0;
       if (userRes < item.price) {
-        window.game.addChatMessage(`§c${currencyName}不足！还需要 ${item.price - userRes} 个${currencyName}。`);
-        return;
+        if (isXp && (this.player.xpLevel || 0) >= xpLv) {
+          this.player.xp = Math.max(0, (this.player.xp || 0) - xpLv * 20);
+          this.player.xpLevel = Math.floor(this.player.xp / 20);
+          window.game.addChatMessage(`§a[经验商店] 消耗 ✨${xpLv} 级经验兑换了 ${item.name}！`);
+        } else {
+          window.game.addChatMessage(`§c${currencyName}不足！还需要 ${item.price - userRes} 个${currencyName}${isXp ? `（或 ✨${xpLv} 级经验）` : ''}。`);
+          return;
+        }
+      } else {
+        this.player.resources[item.currency] -= item.price;
       }
-      this.player.resources[item.currency] -= item.price;
     }
     window.soundManager.playBuy();
 
