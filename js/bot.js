@@ -985,7 +985,7 @@ class Bot {
   shootFireball(targetPos) {
     if (this.fireballs <= 0 || this.fireballCooldown > 0) return;
     this.fireballs--;
-    this.fireballCooldown = 10.0;
+    this.fireballCooldown = (window.game && window.game.currentMode === 'fireball_fight') ? 2.2 : 10.0;
 
     const origin = new THREE.Vector3(this.position.x, this.position.y + 1.4, this.position.z);
     const dir = new THREE.Vector3().subVectors(targetPos, origin).normalize();
