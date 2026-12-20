@@ -16,7 +16,8 @@ class BedwarsSettingsManager {
       muted: false,
       crosshairStyle: 'classic',
       particlesEnabled: true,
-      quality: 'medium'
+      quality: 'medium',
+      keystrokesHud: true
     };
   }
 
@@ -93,6 +94,95 @@ class BedwarsSettingsManager {
       window.player.camera.fov = this.data.fov;
       window.player.camera.updateProjectionMatrix();
     }
+
+    // 4. In-game Keystrokes + CPS HUD
+    this.ensureKeystrokesHud();
+    if (this._ksHud) {
+      this._ksHud.style.display = this.data.keystrokesHud ? 'flex' : 'none';
+    }
+  }
+
+  ensureKeystrokesHud() {
+    if (this._ksHud) return;
+    if (typeof document === 'undefined' || !document.body) return;
+    const hud = document.createElement('div');
+    hud.id = 'keystrokes-hud';
+    hud.style.cssText = 'position:fixed;top:68px;left:16px;z-index:40;pointer-events:none;display:none;flex-direction:column;gap:4px;user-select:none;font-family:monospace;font-weight:bold;';
+    const boxStyle = 'background:rgba(15,23,42,0.62);border:1px solid rgba(255,255,255,0.22);border-radius:4px;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:1px 1px 1px #000;transition:background 0.06s,color 0.06s;';
+    hud.innerHTML = `
+      <div style="display:flex;gap:4px;justify-content:center;">
+        <div data-ks-key="KeyW" style="${boxStyle}width:34px;height:30px;font-size:13px;">W</div>
+      </div>
+      <div style="display:flex;gap:4px;justify-content:center;">
+        <div data-ks-key="KeyA" style="${boxStyle}width:34px;height:30px;font-size:13px;">A</div>
+        <div data-ks-key="KeyS" style="${boxStyle}width:34px;height:30px;font-size:13px;">S</div>
+        <div data-ks-key="KeyD" style="${boxStyle}width:34px;height:30px;font-size:13px;">D</div>
+      </div>
+      <div style="display:flex;gap:4px;justify-content:center;">
+        <div data-ks-mb="0" style="${boxStyle}width:53px;height:32px;font-size:11px;line-height:1.1;"><span>LMB</span><span id="ks-lmb-cps" style="font-size:9px;color:#cbd5e1;">0 CPS</span></div>
+        <div data-ks-mb="2" style="${boxStyle}width:53px;height:32px;font-size:11px;line-height:1.1;"><span>RMB</span><span id="ks-rmb-cps" style="font-size:9px;color:#cbd5e1;">0 CPS</span></div>
+      </div>
+      <div style="display:flex;justify-content:center;">
+        <div data-ks-key="Space" style="${boxStyle}width:110px;height:20px;font-size:10px;letter-spacing:1px;">SPACE</div>
+      </div>
+    `;
+    document.body.appendChild(hud);
+    this._ksHud = hud;
+
+    const lmbClicks = [];
+    const rmbClicks = [];
+    const setActive = (el, active) => {
+      if (!el) return;
+      if (active) {
+        el.style.background = 'rgba(248,250,252,0.92)';
+        el.style.color = '#0f172a';
+        el.style.borderColor = '#38bdf8';
+        el.style.textShadow = 'none';
+      } else {
+        el.style.background = 'rgba(15,23,42,0.62)';
+        el.style.color = '#f8fafc';
+        el.style.borderColor = 'rgba(255,255,255,0.22)';
+        el.style.textShadow = '1px 1px 1px #000';
+      }
+    };
+
+    const updateCps = () => {
+      if (!this.data.keystrokesHud) return;
+      const now = performance.now();
+      while (lmbClicks.length && now - lmbClicks[0] > 1000) lmbClicks.shift();
+      while (rmbClicks.length && now - rmbClicks[0] > 1000) rmbClicks.shift();
+      const lEl = document.getElementById('ks-lmb-cps');
+      const rEl = document.getElementById('ks-rmb-cps');
+      if (lEl) lEl.innerText = `${lmbClicks.length} CPS`;
+      if (rEl) rEl.innerText = `${rmbClicks.length} CPS`;
+    };
+
+    window.addEventListener('keydown', e => {
+      if (!this.data.keystrokesHud) return;
+      const el = hud.querySelector(`[data-ks-key="${e.code}"]`);
+      if (el) setActive(el, true);
+    });
+    window.addEventListener('keyup', e => {
+      const el = hud.querySelector(`[data-ks-key="${e.code}"]`);
+      if (el) setActive(el, false);
+    });
+    window.addEventListener('mousedown', e => {
+      if (!this.data.keystrokesHud) return;
+      const now = performance.now();
+      if (e.button === 0) lmbClicks.push(now);
+      else if (e.button === 2) rmbClicks.push(now);
+      const el = hud.querySelector(`[data-ks-mb="${e.button}"]`);
+      if (el) setActive(el, true);
+      updateCps();
+    });
+    window.addEventListener('mouseup', e => {
+      const el = hud.querySelector(`[data-ks-mb="${e.button}"]`);
+      if (el) setActive(el, false);
+    });
+    window.addEventListener('blur', () => {
+      hud.querySelectorAll('[data-ks-key],[data-ks-mb]').forEach(el => setActive(el, false));
+    });
+    this._ksCpsTimer = setInterval(updateCps, 150);
   }
 
   bindEvents() {
@@ -290,6 +380,11 @@ class BedwarsSettingsManager {
           <input id="set-particles" type="checkbox" ${d.particlesEnabled ? 'checked' : ''} style="width:18px;height:18px;">
         </div>
 
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;">⌨️🖱️ 游戏内按键与 CPS 显示 (Keystrokes)</span>
+          <input id="set-keystrokes" type="checkbox" ${d.keystrokesHud !== false ? 'checked' : ''} style="width:18px;height:18px;">
+        </div>
+
         <div style="border-top:1px dashed rgba(148,163,184,0.35);padding-top:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <span style="font-size:13px;font-weight:bold;color:#38bdf8;">⌨️🖱️ 鼠标与键盘检测</span>
@@ -356,6 +451,13 @@ class BedwarsSettingsManager {
       this.data.particlesEnabled = e.target.checked;
       this.save();
     };
+    const ksCheck = document.getElementById('set-keystrokes');
+    if (ksCheck) {
+      ksCheck.onchange = e => {
+        this.data.keystrokesHud = e.target.checked;
+        this.save();
+      };
+    }
 
     const itToggleBtn = document.getElementById('it-toggle-btn');
     const itResetBtn = document.getElementById('it-reset-btn');
