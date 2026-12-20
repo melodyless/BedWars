@@ -456,8 +456,19 @@ class Player {
       }
     };
 
-    // Mouse Wheel to cycle slots (Prevent browser zoom on scroll / Ctrl + wheel)
+    // Mouse Wheel to cycle slots only during active gameplay (allow scrolling on main menu & modals)
     this._onWheel = e => {
+      const startScreen = document.getElementById('start-screen');
+      const isStartVisible = !!(startScreen && startScreen.style.display !== 'none');
+      const isRunning = !!(window.game && window.game.isGameRunning);
+      const modalOpen = ['settings-modal', 'shop-modal', 'stats-modal', 'skin-modal', 'team-modal', 'enderchest-modal', 'gameover-modal']
+        .some(id => {
+          const el = document.getElementById(id);
+          return el && el.style.display && el.style.display !== 'none';
+        });
+      if (!isRunning || isStartVisible || modalOpen || this.chestIsOpen || this.backpackIsOpen) {
+        return; // Allow normal mouse wheel scrolling on main menu & modals
+      }
       if (e.cancelable) e.preventDefault();
       if (e.deltaY > 0) {
         this.selectSlot((this.selectedSlot + 1) % 9);
