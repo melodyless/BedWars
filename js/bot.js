@@ -2317,9 +2317,48 @@ class Bot {
     }
   }
 
+  runTheBridgeAI(dt, player) {
+    // Charge across the central 1-block bridge (x=0) toward Red goal pit (0, 21)
+    const goalX = 0;
+    const goalZ = 21;
+    const pDist = (player && !player.isDead) ? this.position.distanceTo(player.position) : 999;
+    const targetX = (pDist < 5.5 && Math.abs(player.position.x) < 3.5) ? player.position.x : goalX;
+    const targetZ = (pDist < 5.5 && Math.abs(player.position.x) < 3.5) ? Math.max(player.position.z, this.position.z + 1) : goalZ;
+
+    const dx = targetX - this.position.x;
+    const dz = targetZ - this.position.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    const nx = dx / dist;
+    const nz = dz / dist;
+    this.targetYaw = Math.atan2(nx, nz);
+
+    if (!(this.knockbackStunTimer > 0)) {
+      const spd = this.sprintSpeed;
+      // Keep bot centered on x=0 bridge when crossing
+      const centerCorrection = (Math.abs(this.position.z) < 17 && pDist >= 3.2) ? -this.position.x * 2.5 : 0;
+      this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, nx * spd + centerCorrection, Math.min(1, dt * 12.0));
+      this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, nz * spd, Math.min(1, dt * 12.0));
+    }
+
+    // Melee attack player when close
+    if (player && !player.isDead && pDist < 3.2 && this.attackCooldown <= 0) {
+      this.attackCooldown = this.baseAttackInterval;
+      if (this.rightArm) {
+        this.rightArm.rotation.x = -Math.PI / 2;
+        setTimeout(() => { if (this.rightArm) this.rightArm.rotation.x = 0; }, 110);
+      }
+      const hitDir = new THREE.Vector3(player.position.x - this.position.x, 0, player.position.z - this.position.z).normalize();
+      player.takeDamage(this.damage || 6, hitDir, false, this);
+    }
+  }
+
   runAIStateMachine(dt, player, allBots) {
     if (window.game && window.game.currentMode === 'tnt_run') {
       this.runTntRunAI(dt);
+      return;
+    }
+    if (window.game && window.game.currentMode === 'the_bridge') {
+      this.runTheBridgeAI(dt, player);
       return;
     }
     const myTeam = this.teamData[this.team] || this.teamData.blue;
@@ -3363,7 +3402,8 @@ class Bot {
     const isSchoolBR = (window.game && window.game.currentMode === 'school_br');
     const isPVP = (window.game && window.game.currentMode === 'pvp_1v1');
     const isTntRun = (window.game && window.game.currentMode === 'tnt_run');
-    if (isSchoolBR || isPVP || isTntRun) return true; // Full arena maps or TNT Run gap-jumping
+    const isTheBridge = (window.game && window.game.currentMode === 'the_bridge');
+    if (isSchoolBR || isPVP || isTntRun || isTheBridge) return true; // Full arena maps or narrow bridge rushing
 
     const footBx = Math.floor(posX + 0.5);
     const footBz = Math.floor(posZ + 0.5);

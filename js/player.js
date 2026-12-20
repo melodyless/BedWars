@@ -1951,15 +1951,16 @@ class Player {
       window.game.transferLootOnKill(this, killer);
     }
 
-    // Check if Survival War or Gun Battle respawn
-    const isSurvivalRespawn = (window.game && window.game.currentMode === 'survival_war' && !window.game.survivalDuelStarted);
-    const isGunRespawn = (window.game && window.game.currentMode === 'gun_battle');
-    const isRushRespawn = (window.game && (window.game.currentMode === 'rush_bedwars' || window.game.currentMode === 'rush_nobed_1v4v4v4'));
+    // Check if Survival War, Gun Battle, Gun Game, CTF, or The Bridge respawn
+    const curMode = window.game ? window.game.currentMode : '';
+    const isSurvivalRespawn = (curMode === 'survival_war' && !window.game.survivalDuelStarted);
+    const isGunRespawn = (curMode === 'gun_battle' || curMode === 'gun_game' || curMode === 'ctf' || curMode === 'the_bridge');
+    const isRushRespawn = (curMode === 'rush_bedwars' || curMode === 'rush_nobed_1v4v4v4');
 
-    // Check if Red Bed is alive (or Survival/Gun Battle respawn)
+    // Check if Red Bed is alive (or respawn-enabled mode)
     if (this.world.bedStatus.red || isSurvivalRespawn || isGunRespawn) {
       // Show respawn countdown
-      this.respawnTimer = isRushRespawn ? 2 : (isGunRespawn ? 3 : 5);
+      this.respawnTimer = (curMode === 'the_bridge') ? 1 : (curMode === 'gun_game' || isRushRespawn ? 2 : (isGunRespawn ? 3 : 5));
       const respawnEl = document.getElementById('respawn-overlay');
       const timerEl = document.getElementById('respawn-timer');
       if (respawnEl) respawnEl.style.display = 'flex';
