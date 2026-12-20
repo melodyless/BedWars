@@ -140,6 +140,7 @@ class VoxelWorld {
     this.materials['BEDROCK'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getBedrock() });
     this.materials['SNOW'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getSnow() });
     this.materials['PACKED_ICE'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getPackedIce() });
+    this.materials['LUCKY_BLOCK'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMineralBlock('#facc15', '#ca8a04') });
     this.materials['SANDSTONE'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getSandstone() });
     this.materials['MUSHROOM_RED'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMushroomRed() });
     this.materials['MUSHROOM_STEM'] = new THREE.MeshLambertMaterial({ map: TextureGenerator.getMushroomStem() });
@@ -339,6 +340,9 @@ class VoxelWorld {
     this.voxelMap.delete(key);
     if (!this.minedKeys) this.minedKeys = new Set();
     this.minedKeys.add(key);
+    if (b.type === 'LUCKY_BLOCK' && !this.isGenerating && window.game && typeof window.game.triggerLuckyBlock === 'function') {
+      window.game.triggerLuckyBlock(x, y, z);
+    }
 
     // Reveal any adjacent neighbor blocks that were previously hidden
     const neighbors = [
@@ -1019,6 +1023,63 @@ class VoxelWorld {
     this.setBlock(0, 12, -88, 'GLOWSTONE', false);
   }
 
+  generateTheBridgeMap() {
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    // Red Base (+Z) and Blue Base (-Z)
+    for (let x = -4; x <= 4; x++) {
+      for (let z = 17; z <= 25; z++) {
+        const isBorder = Math.abs(x) === 4 || z === 25;
+        this.setBlock(x, 0, z, isBorder ? 'RED_WOOL' : 'QUARTZ', false);
+        this.setBlock(x, -1, z, 'STONE', false);
+        const bz = -z;
+        this.setBlock(x, 0, bz, isBorder ? 'BLUE_WOOL' : 'QUARTZ', false);
+        this.setBlock(x, -1, bz, 'STONE', false);
+      }
+    }
+    // Goal Pits (glowing markers)
+    this.setBlock(0, 0, 21, 'GLOWSTONE', false);
+    this.setBlock(0, 0, -21, 'GLOWSTONE', false);
+    // 1-block wide central sky bridge
+    for (let z = -16; z <= 16; z++) {
+      this.setBlock(0, 0, z, (z % 2 === 0) ? 'QUARTZ' : 'STONE_BRICK', true);
+    }
+  }
+
+  generateCtfMap() {
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    for (let x = -22; x <= 22; x++) {
+      for (let z = -32; z <= 32; z++) {
+        const isBorder = Math.abs(x) === 22 || Math.abs(z) === 32;
+        let mat = ((x + z) % 2 === 0) ? 'STONE_BRICK' : 'GRASS';
+        if (z > 20) mat = 'RED_WOOL';
+        else if (z < -20) mat = 'BLUE_WOOL';
+        else if (Math.abs(x) <= 2) mat = 'QUARTZ';
+        this.setBlock(x, 0, z, isBorder ? 'OBSIDIAN' : mat, false);
+        this.setBlock(x, -1, z, 'STONE', false);
+        if (isBorder) {
+          this.setBlock(x, 1, z, 'STONE_BRICK', false);
+          this.setBlock(x, 2, z, 'STONE_BRICK', false);
+        }
+      }
+    }
+    // Tactical cover pillars
+    const pillars = [
+      { x: -10, z: 0 }, { x: 10, z: 0 },
+      { x: -8, z: 12 }, { x: 8, z: 12 },
+      { x: -8, z: -12 }, { x: 8, z: -12 }
+    ];
+    for (const p of pillars) {
+      for (let y = 1; y <= 3; y++) {
+        this.setBlock(p.x, y, p.z, y === 3 ? 'GLOWSTONE' : 'STONE_BRICK', false);
+      }
+    }
+    // Flag Pedestals
+    this.setBlock(0, 1, 27, 'RED_WOOL', false);
+    this.setBlock(0, 2, 27, 'GLOWSTONE', false);
+    this.setBlock(0, 1, -27, 'BLUE_WOOL', false);
+    this.setBlock(0, 2, -27, 'GLOWSTONE', false);
+  }
+
   // Generate Multi-Theme Bedwars Floating Island World with Distinct Layouts
   generateWorld(mode = '2teams', mapType = 'boogie') {
     this.mode = mode;
@@ -1042,6 +1103,10 @@ class VoxelWorld {
       this.generateMaceAerialMap();
     } else if (mode === 'parkour' || mapType === 'parkour') {
       this.generateParkourMap();
+    } else if (mode === 'the_bridge' || mapType === 'the_bridge') {
+      this.generateTheBridgeMap();
+    } else if (mode === 'ctf' || mapType === 'ctf') {
+      this.generateCtfMap();
     } else if (mode.startsWith('skywars') || mapType === 'skywars') {
       this.generateSkyWarsMap(mode);
     } else if (mapType === 'castle') {

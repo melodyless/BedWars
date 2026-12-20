@@ -1275,12 +1275,15 @@ class Bot {
       window.game.transferLootOnKill(this, killerEntity);
     }
 
-    // In Gun Battle: 3s respawn at team base and return to zone capture
-    if (window.game && window.game.currentMode === 'gun_battle') {
-      window.game.addChatMessage(`${myTeam.prefix}${this.name} 将在 3 秒后重返枪战！`);
+    // In Gun Battle / Gun Game / CTF / The Bridge: fast respawn
+    if (window.game && (window.game.currentMode === 'gun_battle' || window.game.currentMode === 'gun_game' || window.game.currentMode === 'ctf' || window.game.currentMode === 'the_bridge')) {
+      const delay = window.game.currentMode === 'the_bridge' ? 1000 : (window.game.currentMode === 'gun_game' ? 2500 : 3000);
       setTimeout(() => {
-        if (window.game && window.game.isGameRunning) this.respawn();
-      }, 3000);
+        if (window.game && window.game.isGameRunning) {
+          this.respawn();
+          this.state = 'COMBAT';
+        }
+      }, delay);
       return;
     }
 

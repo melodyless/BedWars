@@ -253,6 +253,14 @@ class BedwarsGame {
       modeName = '🪽 重锤风弹空战 8人';
     } else if (this.selectedMode === 'parkour') {
       modeName = '🏃 浮空极限跑酷';
+    } else if (this.selectedMode === 'the_bridge') {
+      modeName = '🎯 搭桥决斗 1v1';
+    } else if (this.selectedMode === 'gun_game') {
+      modeName = '🏆 武器进化决斗 8人';
+    } else if (this.selectedMode === 'lucky_bedwars') {
+      modeName = '🎲 幸运方块起床 2v2v2v2';
+    } else if (this.selectedMode === 'ctf') {
+      modeName = '🚩 红蓝夺旗战 8v8';
     } else if (this.selectedMode === 'skywars_1v1') {
       modeName = '🏝️ 空岛战争 1v1';
     } else if (this.selectedMode === 'skywars_4p') {
@@ -412,6 +420,12 @@ class BedwarsGame {
       this.currentMap = 'mace_aerial';
     } else if (mode === 'parkour') {
       this.currentMap = 'parkour';
+    } else if (mode === 'the_bridge') {
+      this.currentMap = 'the_bridge';
+    } else if (mode === 'gun_game') {
+      this.currentMap = 'arena';
+    } else if (mode === 'ctf') {
+      this.currentMap = 'ctf';
     } else if (mode === 'survival_war') {
       this.currentMap = 'survival';
     } else if (mode === 'school_br') {
@@ -475,10 +489,21 @@ class BedwarsGame {
     // 2. Voxel World
     const isNoBed1v4v4v4 = (mode === 'nobed_1v4v4v4' || mode === 'rush_nobed_1v4v4v4' || mode === 'xp_nobed_1v4v4v4');
     const isRushBedwars = (mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4');
+    const isLuckyBedwars = (mode === 'lucky_bedwars');
     const isXpBedwars = this.isXpMode(mode);
-    const bedwarsLayoutMode = (isNoBed1v4v4v4 || isRushBedwars || isXpBedwars) ? '4teams' : mode;
+    const bedwarsLayoutMode = (isNoBed1v4v4v4 || isRushBedwars || isLuckyBedwars || isXpBedwars) ? '4teams' : mode;
     this.world = new VoxelWorld(this.scene);
     this.world.generateWorld(bedwarsLayoutMode, this.currentMap);
+    if (isLuckyBedwars) {
+      const luckySpots = [
+        [0, 1, 0], [5, 1, 0], [-5, 1, 0], [0, 1, 5], [0, 1, -5],
+        [3, 1, 52], [-3, 1, 52], [3, 1, -52], [-3, 1, -52],
+        [52, 1, 3], [52, 1, -3], [-52, 1, 3], [-52, 1, -3]
+      ];
+      for (const [lx, ly, lz] of luckySpots) {
+        this.world.setBlock(lx, ly, lz, 'LUCKY_BLOCK', true);
+      }
+    }
     if (isNoBed1v4v4v4) {
       this.world.removeBlock(0, 1, 62);
       this.world.removeBlock(0, 1, 63);
@@ -498,12 +523,33 @@ class BedwarsGame {
     const isTntRun = (mode === 'tnt_run');
     const isMaceAerial = (mode === 'mace_aerial');
     const isParkour = (mode === 'parkour');
+    const isTheBridge = (mode === 'the_bridge');
+    const isGunGame = (mode === 'gun_game');
+    const isCtf = (mode === 'ctf');
     const isSkyWars = (mode && mode.startsWith('skywars'));
     const isSchoolBR = (mode === 'school_br');
     const isSurvivalWar = (mode === 'survival_war');
     const isGunBattle = (mode === 'gun_battle');
     this.kbArenaRadius = 14;
     this.kbShrinkTimer = 20;
+    this.bridgeRedScore = 0;
+    this.bridgeBlueScore = 0;
+    this.gunGameTier = 0;
+    this.gunGameLadder = [
+      { id: 'sword_wooden', name: '木剑', type: 'weapon', count: 1, damage: 4 },
+      { id: 'sword_stone', name: '石剑', type: 'weapon', count: 1, damage: 5 },
+      { id: 'sword_iron', name: '铁剑', type: 'weapon', count: 1, damage: 6 },
+      { id: 'sword_diamond', name: '钻石剑', type: 'weapon', count: 1, damage: 7 },
+      { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
+      { id: 'bow_power', name: '力量弓', type: 'bow', bowType: 'power', count: 1 },
+      { id: 'gun_rifle', gunId: 'gun_rifle', name: '突击步枪', type: 'gun', count: 1 },
+      { id: 'mace', name: '重锤', type: 'weapon', weaponType: 'mace', count: 1, damage: 6 },
+      { id: 'gun_rpg', gunId: 'gun_rpg', name: '终极 RPG', type: 'gun', count: 1 }
+    ];
+    this.ctfRedScore = 0;
+    this.ctfBlueScore = 0;
+    this.ctfBlueFlagCarrier = null;
+    this.ctfRedFlagCarrier = null;
     this.vanishingBlocks = [];
     this.vanishingSet = new Set();
     this.tntRunTickTimer = 0;
@@ -530,7 +576,7 @@ class BedwarsGame {
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
-    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isTheBridge && !isGunGame && !isCtf && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.generatorManager.initSpawners(bedwarsLayoutMode, mapType);
     }
 
@@ -539,7 +585,7 @@ class BedwarsGame {
     } else {
       this.shopManager.player = this.player;
     }
-    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isTheBridge && !isGunGame && !isCtf && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.shopManager.initVillagerNPCs(bedwarsLayoutMode);
       if (this.world) {
         this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
@@ -556,7 +602,7 @@ class BedwarsGame {
 
     const resDisplay = document.getElementById('resources-display');
     if (resDisplay) {
-      resDisplay.style.display = (isPvp || isKnockbackBrawl || isTntRun || isMaceAerial || isParkour || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
+      resDisplay.style.display = (isPvp || isKnockbackBrawl || isTntRun || isMaceAerial || isParkour || isTheBridge || isGunGame || isCtf || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
     }
     const xpWrap = document.getElementById('res-xp-wrap');
     if (xpWrap) {
@@ -568,7 +614,95 @@ class BedwarsGame {
     }
 
     // 5. Spawn Bots & Configure Equipment based on Mode
-    if (isTntRun) {
+    if (isTheBridge) {
+      this.teams = ['red', 'blue'];
+      this.player.position.set(0, 1.0, 18);
+      this.player.spawnPoint = new THREE.Vector3(0, 1.0, 18);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'iron';
+      this.player.hotbar = [
+        { id: 'sword_iron', name: '铁剑', type: 'weapon', count: 1, damage: 6 },
+        { id: 'bow_normal', name: '木弓', type: 'bow', bowType: 'normal', count: 1 },
+        { id: 'arrow_16', name: '箭矢 x8', type: 'arrow', count: 8 },
+        { id: 'red_wool', name: '羊毛 x64', type: 'block', blockType: 'RED_WOOL', count: 64 },
+        { id: 'pickaxe_diamond', name: '钻石镐', type: 'tool', count: 1 },
+        { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
+        null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      this.bots.push(new Bot(this.scene, this.world, {
+        id: 'bridge_blue', name: '蓝队搭桥大师', team: 'blue', difficulty,
+        spawnPos: { x: 0, y: 1.0, z: -18 },
+        initialState: 'COMBAT',
+        initialWeapon: 'iron',
+        initialArmor: 'iron'
+      }));
+    } else if (isGunGame) {
+      this.teams = ['red', 'gg_1', 'gg_2', 'gg_3', 'gg_4', 'gg_5', 'gg_6', 'gg_7'];
+      this.player.position.set(0, 1.0, 8);
+      this.player.spawnPoint = new THREE.Vector3(0, 1.0, 8);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'iron';
+      this.player.hotbar = [
+        Object.assign({}, this.gunGameLadder[0]),
+        { id: 'arrow_16', name: '箭矢 x32', type: 'arrow', count: 32 },
+        { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
+        null, null, null, null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      const ggNames = ['进化者·阿飞', '军备王·小凯', '枪神·老王', '重锤手·阿杰', '猎手·林哥', '战士·大壮', '游侠·小羽'];
+      for (let i = 0; i < 7; i++) {
+        const ang = ((i + 1) / 8) * Math.PI * 2;
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `gg_${i + 1}`,
+          name: ggNames[i],
+          team: `gg_${i + 1}`,
+          difficulty,
+          spawnPos: { x: Math.sin(ang) * 7, y: 1.0, z: Math.cos(ang) * 7 },
+          initialState: 'COMBAT',
+          initialWeapon: 'wood',
+          initialArmor: 'chain'
+        }));
+      }
+    } else if (isCtf) {
+      this.teams = ['red', 'blue'];
+      this.player.position.set(0, 1.0, 22);
+      this.player.spawnPoint = new THREE.Vector3(0, 1.0, 22);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'iron';
+      this.player.hotbar = [
+        { id: 'sword_iron', name: '铁剑', type: 'weapon', count: 1, damage: 6 },
+        { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
+        { id: 'bow_power', name: '力量弓', type: 'bow', bowType: 'power', count: 1 },
+        { id: 'arrow_16', name: '箭矢 x24', type: 'arrow', count: 24 },
+        { id: 'golden_apple', name: '金苹果 x3', type: 'utility', count: 3 },
+        null, null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      for (let i = 0; i < 7; i++) {
+        const ox = (i - 3) * 2.5;
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `ctf_red_${i + 1}`, name: `红队护旗 ${i + 1}号`, team: 'red', difficulty,
+          spawnPos: { x: ox, y: 1.0, z: 22 }, initialState: 'COMBAT', initialWeapon: 'iron', initialArmor: 'iron'
+        }));
+      }
+      for (let i = 0; i < 8; i++) {
+        const ox = (i - 3.5) * 2.5;
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `ctf_blue_${i + 1}`, name: `蓝队夺旗 ${i + 1}号`, team: 'blue', difficulty,
+          spawnPos: { x: ox, y: 1.0, z: -22 }, initialState: 'COMBAT', initialWeapon: 'iron', initialArmor: 'iron'
+        }));
+      }
+    } else if (isTntRun) {
       this.teams = ['red', 'tnt_1', 'tnt_2', 'tnt_3', 'tnt_4', 'tnt_5', 'tnt_6', 'tnt_7'];
       this.player.position.set(0, 13.0, 9);
       this.player.spawnPoint = new THREE.Vector3(0, 13.0, 9);
@@ -968,7 +1102,7 @@ class BedwarsGame {
         });
         this.bots.push(bot);
       }
-    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4' || isXpBedwars) {
+    } else if (mode === '4teams' || mode === 'nobed_1v4v4v4' || mode === 'rush_bedwars' || mode === 'rush_nobed_1v4v4v4' || isLuckyBedwars || isXpBedwars) {
       if (isRushBedwars && this.player) {
         this.player.armorTier = 'iron';
         this.player.hotbar = [
@@ -1061,6 +1195,9 @@ class BedwarsGame {
       else if (isTntRun) sbTitleEl.innerText = 'TNT RUN';
       else if (isMaceAerial) sbTitleEl.innerText = 'MACE AERIAL';
       else if (isParkour) sbTitleEl.innerText = 'SKY PARKOUR';
+      else if (isTheBridge) sbTitleEl.innerText = 'THE BRIDGE';
+      else if (isGunGame) sbTitleEl.innerText = 'GUN GAME';
+      else if (isCtf) sbTitleEl.innerText = 'CAPTURE FLAG';
       else if (isSurvivalWar) sbTitleEl.innerText = 'SURVIVAL WAR';
       else if (isSchoolBR) sbTitleEl.innerText = 'BATTLE ROYALE';
       else if (isPvp) sbTitleEl.innerText = '1V1 DUEL';
@@ -1078,6 +1215,12 @@ class BedwarsGame {
         modeTitleEl.innerText = '🪽 重锤风弹空战 · 8人乱斗';
       } else if (isParkour) {
         modeTitleEl.innerText = '🏃 浮空极限跑酷 · 竞速通关';
+      } else if (isTheBridge) {
+        modeTitleEl.innerText = '🎯 搭桥决斗 1v1 · 先得5分';
+      } else if (isGunGame) {
+        modeTitleEl.innerText = '🏆 武器进化决斗 · 9阶军备竞赛';
+      } else if (isCtf) {
+        modeTitleEl.innerText = '🚩 红蓝夺旗战 · 8v8 先夺3旗';
       } else if (isSurvivalWar) {
         modeTitleEl.innerText = '🌲 生存战争 · 16人4队决战';
       } else if (isSchoolBR) {
@@ -1087,7 +1230,8 @@ class BedwarsGame {
       } else if (isSkyWars) {
         modeTitleEl.innerText = mode === 'skywars_4p' ? '空岛战争 4人混战' : '空岛战争 1v1';
       } else {
-        const modeName = mode === 'xp_nobed_1v4v4v4' ? '✨💀 经验无床 1v4v4v4' :
+        const modeName = mode === 'lucky_bedwars' ? '🎲 幸运方块 2v2v2v2' :
+          mode === 'xp_nobed_1v4v4v4' ? '✨💀 经验无床 1v4v4v4' :
           mode === 'xp_4v4v4v4' ? '✨ 经验起床 4v4v4v4' :
           mode === 'xp_2v2v2v2' ? '✨ 经验起床 2v2v2v2' :
           mode === 'rush_nobed_1v4v4v4' ? '⚡💀 无限火力无床 1v4v4v4' :
@@ -1474,6 +1618,152 @@ class BedwarsGame {
     }
   }
 
+  triggerLuckyBlock(x, y, z) {
+    if (!this.player || this.player.isDead) return;
+    const roll = Math.floor(Math.random() * 6);
+    if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+      window.soundManager.playDing(950 + roll * 80);
+    }
+    if (roll === 0) {
+      this.player.addItem({ id: 'mace', name: '重锤', type: 'weapon', weaponType: 'mace', count: 1, damage: 6 });
+      this.addChatMessage('§e[幸运方块] §6欧皇大奖！开出神器 【重锤】！');
+    } else if (roll === 1) {
+      this.player.addItem({ id: 'fireball', name: '火焰弹 x4', type: 'utility', count: 4 });
+      this.player.addItem({ id: 'wind_charge', name: '风弹 x6', type: 'utility', projectileType: 'wind_charge', count: 6 });
+      this.addChatMessage('§e[幸运方块] §b火力全开！获得 火焰弹x4 + 风弹x6！');
+    } else if (roll === 2) {
+      this.player.addResource('emerald', 3);
+      this.player.addItem({ id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 });
+      this.addChatMessage('§e[幸运方块] §a补给空投！获得 绿宝石x3 + 金苹果x2！');
+    } else if (roll === 3) {
+      this.player.effects.speed = Math.max(this.player.effects.speed || 0, 25);
+      this.player.effects.regen = Math.max(this.player.effects.regen || 0, 20);
+      this.addChatMessage('§e[幸运方块] §d神圣祝福！获得 迅捷25秒 + 再生20秒！');
+    } else if (roll === 4) {
+      this.player.addItem({ id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 });
+      this.player.addItem({ id: 'rescue_platform', name: '救援平台', type: 'utility', count: 1 });
+      this.addChatMessage('§e[幸运方块] §5虚空救星！获得 击退棒 + 救援平台！');
+    } else {
+      if (window.soundManager && typeof window.soundManager.playExplosion === 'function') window.soundManager.playExplosion();
+      this.player.velocity.y = 10.5;
+      this.player.onGround = false;
+      this.addChatMessage('§e[幸运方块] §c整活陷阱！脚下触发微型爆破震飞！');
+    }
+    this.player.updateHUD();
+    this.player.updateHeldItemVisual();
+  }
+
+  resetBridgeRound() {
+    if (this.player) {
+      this.player.position.set(0, 1.0, 18);
+      this.player.velocity.set(0, 0, 0);
+      this.player.health = this.player.maxHealth;
+      this.player.isDead = false;
+      this.player.yaw = 0;
+      const wool = this.player.hotbar.find(i => i && (i.id === 'red_wool' || i.id === 'wool'));
+      if (wool) wool.count = 64;
+      this.player.updateHUD();
+    }
+    const blueBot = this.bots && this.bots[0];
+    if (blueBot) {
+      blueBot.isDead = false;
+      blueBot.health = blueBot.maxHealth;
+      blueBot.position.set(0, 1.0, -18);
+      blueBot.velocity.set(0, 0, 0);
+      blueBot.state = 'COMBAT';
+    }
+    this.updateScoreboard();
+  }
+
+  updateTheBridge(dt) {
+    if (this.player) {
+      const p = this.player.position;
+      if (p.y < -12) {
+        p.set(0, 1.0, 18);
+        this.player.velocity.set(0, 0, 0);
+      } else if (p.z <= -19.5 && Math.abs(p.x) <= 2.4 && p.y <= 2.5) {
+        this.bridgeRedScore = (this.bridgeRedScore || 0) + 1;
+        if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1200);
+        this.showBigBanner('§c★ 红队得分！ ★', `当前比分 ${this.bridgeRedScore} : ${this.bridgeBlueScore}`);
+        this.addChatMessage(`§c[搭桥决斗] §f红队跳进蓝队得分洞！比分 §c${this.bridgeRedScore} §f: §9${this.bridgeBlueScore}`);
+        if (this.bridgeRedScore >= 5) { this.victory(); return; }
+        this.resetBridgeRound();
+      }
+    }
+    const blueBot = this.bots && this.bots[0];
+    if (blueBot && !blueBot.isDead) {
+      const bp = blueBot.position;
+      if (bp.y < -12) {
+        bp.set(0, 1.0, -18);
+        blueBot.velocity.set(0, 0, 0);
+      } else if (bp.z >= 19.5 && Math.abs(bp.x) <= 2.4 && bp.y <= 2.5) {
+        this.bridgeBlueScore = (this.bridgeBlueScore || 0) + 1;
+        if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(620);
+        this.showBigBanner('§9★ 蓝队得分！ ★', `当前比分 ${this.bridgeRedScore} : ${this.bridgeBlueScore}`);
+        this.addChatMessage(`§9[搭桥决斗] §f蓝队攻破红队得分洞！比分 §c${this.bridgeRedScore} §f: §9${this.bridgeBlueScore}`);
+        if (this.bridgeBlueScore >= 5) { this.defeat(); return; }
+        this.resetBridgeRound();
+      }
+    }
+  }
+
+  updateCtf(dt) {
+    const redFlagPos = { x: 0, z: 27 };
+    const blueFlagPos = { x: 0, z: -27 };
+
+    // Drop flags if carrier died
+    if (this.ctfBlueFlagCarrier && this.ctfBlueFlagCarrier.isDead) {
+      this.ctfBlueFlagCarrier = null;
+      this.addChatMessage('§e[夺旗战] §9蓝队旗帜已掉落并送回蓝队基地！');
+    }
+    if (this.ctfRedFlagCarrier && this.ctfRedFlagCarrier.isDead) {
+      this.ctfRedFlagCarrier = null;
+      this.addChatMessage('§e[夺旗战] §c红队旗帜已掉落并送回红队基地！');
+    }
+
+    // Red team (player + red bots) stealing/capturing Blue Flag
+    const redUnits = [];
+    if (this.player && !this.player.isDead) redUnits.push(this.player);
+    for (const b of (this.bots || [])) {
+      if (b && !b.isDead && b.team === 'red') redUnits.push(b);
+    }
+    if (!this.ctfBlueFlagCarrier) {
+      for (const u of redUnits) {
+        if (Math.hypot(u.position.x - blueFlagPos.x, u.position.z - blueFlagPos.z) < 2.8) {
+          this.ctfBlueFlagCarrier = u;
+          if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1080);
+          this.addChatMessage(`§c[夺旗战] §f${u === this.player ? '玩家' : u.name} §a扛起了 §9蓝队旗帜§a！快护送回红队基地！`);
+          break;
+        }
+      }
+    } else if (Math.hypot(this.ctfBlueFlagCarrier.position.x - redFlagPos.x, this.ctfBlueFlagCarrier.position.z - redFlagPos.z) < 3.0) {
+      this.ctfRedScore = (this.ctfRedScore || 0) + 1;
+      this.ctfBlueFlagCarrier = null;
+      if (window.soundManager && typeof window.soundManager.playDing === 'function') window.soundManager.playDing(1300);
+      this.showBigBanner('§c★ 红队成功夺旗！ ★', `比分 ${this.ctfRedScore} : ${this.ctfBlueScore}（先夺3旗胜）`);
+      this.updateScoreboard();
+      if (this.ctfRedScore >= 3) { this.victory(); return; }
+    }
+
+    // Blue team bots stealing/capturing Red Flag
+    const blueUnits = (this.bots || []).filter(b => b && !b.isDead && b.team === 'blue');
+    if (!this.ctfRedFlagCarrier) {
+      for (const u of blueUnits) {
+        if (Math.hypot(u.position.x - redFlagPos.x, u.position.z - redFlagPos.z) < 2.8) {
+          this.ctfRedFlagCarrier = u;
+          this.addChatMessage(`§9[夺旗战] §f${u.name} §c抢走了红队旗帜！快拦截它！`);
+          break;
+        }
+      }
+    } else if (Math.hypot(this.ctfRedFlagCarrier.position.x - blueFlagPos.x, this.ctfRedFlagCarrier.position.z - blueFlagPos.z) < 3.0) {
+      this.ctfBlueScore = (this.ctfBlueScore || 0) + 1;
+      this.ctfRedFlagCarrier = null;
+      this.showBigBanner('§9★ 蓝队成功夺旗！ ★', `比分 ${this.ctfRedScore} : ${this.ctfBlueScore}（先夺3旗胜）`);
+      this.updateScoreboard();
+      if (this.ctfBlueScore >= 3) { this.defeat(); return; }
+    }
+  }
+
   updateTntRun(dt) {
     if (!this.world) return;
     this.tntRunTickTimer = (this.tntRunTickTimer || 0) + dt;
@@ -1584,7 +1874,21 @@ class BedwarsGame {
       this.addChatMessage('§4[起床战争] 红队的床已被敌人摧毁！红队成员将无法再次复活！');
     } else {
       this.bedsBroken++;
-      if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
+      if (this.currentMode === 'gun_game' && this.gunGameLadder && this.player) {
+      this.gunGameTier = (this.gunGameTier || 0) + 1;
+      if (this.gunGameTier >= this.gunGameLadder.length) {
+        this.victory();
+        return;
+      }
+      const nextW = Object.assign({}, this.gunGameLadder[this.gunGameTier]);
+      this.player.hotbar[0] = nextW;
+      this.player.selectSlot(0);
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+      this.addChatMessage(`§e[武器进化] §a已升级至第 ${this.gunGameTier + 1}/${this.gunGameLadder.length} 阶：【${nextW.name}】！`);
+      this.updateScoreboard();
+    }
+    if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
         this.player.grantXp(100);
         this.addChatMessage('§a[经验起床] 拆床成功！获得 §e+100 XP§a！');
       }
@@ -1907,6 +2211,20 @@ class BedwarsGame {
 
   onPlayerKillBot(bot) {
     this.playerKillstreak = (this.playerKillstreak || 0) + 1;
+    if (this.currentMode === 'gun_game' && this.gunGameLadder && this.player) {
+      this.gunGameTier = (this.gunGameTier || 0) + 1;
+      if (this.gunGameTier >= this.gunGameLadder.length) {
+        this.victory();
+        return;
+      }
+      const nextW = Object.assign({}, this.gunGameLadder[this.gunGameTier]);
+      this.player.hotbar[0] = nextW;
+      this.player.selectSlot(0);
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+      this.addChatMessage(`§e[武器进化] §a已升级至第 ${this.gunGameTier + 1}/${this.gunGameLadder.length} 阶：【${nextW.name}】！`);
+      this.updateScoreboard();
+    }
     if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
       this.player.grantXp(50);
     }
@@ -2019,7 +2337,7 @@ class BedwarsGame {
   }
 
   checkMatchOutcome() {
-    if (this.currentMode === 'gun_battle' || this.currentMode === 'parkour') return;
+    if (this.currentMode === 'gun_battle' || this.currentMode === 'parkour' || this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf') return;
 
     if (this.currentMode === 'survival_war') {
       if (!this.survivalDuelStarted) return;
@@ -2109,6 +2427,27 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf') {
+      const mName = this.currentMode === 'the_bridge' ? '🎯 搭桥决斗 1v1' : (this.currentMode === 'gun_game' ? '🏆 武器进化决斗' : '🚩 红蓝夺旗战 8v8');
+      this.showBigBanner(`§6★ ${mName} · 胜利！ ★`, '恭喜夺得本场冠军！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = `§6★ ${mName} · 胜利！ ★`;
+          stats.innerHTML = `
+            🏆 获胜方: 红队 (玩家)<br>
+            ⚔️ 个人击杀: ${this.kills}<br>
+            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2000);
+      return;
     }
 
     if (this.currentMode === 'tnt_run') {
@@ -2281,6 +2620,26 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'the_bridge' || this.currentMode === 'ctf') {
+      const mName = this.currentMode === 'the_bridge' ? '搭桥决斗 1v1' : '红蓝夺旗战 8v8';
+      this.showBigBanner(`§c${mName} · 蓝队胜利！`, '蓝队率先达成胜利条件！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = `§c${mName} · 失败`;
+          stats.innerHTML = `
+            个人击杀: ${this.kills}<br>
+            比赛用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2000);
+      return;
     }
 
     if (this.currentMode === 'tnt_run' || this.currentMode === 'mace_aerial') {
@@ -2478,6 +2837,39 @@ class BedwarsGame {
     const finalKillsEl = document.getElementById('sb-final-kills');
     const bedsEl = document.getElementById('sb-beds');
     const teamsContainer = document.getElementById('sb-teams-container');
+
+    if (this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf') {
+      if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
+      if (emeTimerEl && emeTimerEl.parentElement) emeTimerEl.parentElement.style.display = 'none';
+      if (killsEl) killsEl.innerText = this.kills;
+      if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
+      if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
+      if (teamsContainer) {
+        if (this.currentMode === 'the_bridge') {
+          teamsContainer.innerHTML = `
+            <div style="font-size:13px;color:#fbbf24;font-weight:bold;margin-bottom:4px;">🎯 跳入蓝队发光洞得分！</div>
+            <div class="sb-team red"><span>红队得分:</span><b>${this.bridgeRedScore || 0} / 5</b></div>
+            <div class="sb-team blue"><span>蓝队得分:</span><b>${this.bridgeBlueScore || 0} / 5</b></div>
+          `;
+        } else if (this.currentMode === 'gun_game') {
+          const curW = (this.gunGameLadder && this.gunGameLadder[this.gunGameTier || 0]) ? this.gunGameLadder[this.gunGameTier || 0].name : '木剑';
+          teamsContainer.innerHTML = `
+            <div style="font-size:13px;color:#fbbf24;font-weight:bold;margin-bottom:4px;">🏆 击杀进化武器，先通9阶胜！</div>
+            <div style="font-size:12px;color:#e2e8f0;line-height:1.6;">
+              🔫 当前阶位: <b style="color:#4ade80;">${(this.gunGameTier || 0) + 1} / 9</b><br>
+              ⚔️ 当前武器: <b style="color:#38bdf8;">${curW}</b>
+            </div>
+          `;
+        } else {
+          teamsContainer.innerHTML = `
+            <div style="font-size:13px;color:#fbbf24;font-weight:bold;margin-bottom:4px;">🚩 扛回敌方旗帜至己方底座！</div>
+            <div class="sb-team red"><span>红队夺旗:</span><b>${this.ctfRedScore || 0} / 3</b></div>
+            <div class="sb-team blue"><span>蓝队夺旗:</span><b>${this.ctfBlueScore || 0} / 3</b></div>
+          `;
+        }
+      }
+      return;
+    }
 
     if (this.currentMode === 'tnt_run' || this.currentMode === 'mace_aerial' || this.currentMode === 'parkour') {
       if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
@@ -2788,9 +3180,17 @@ class BedwarsGame {
       if (this.isGameRunning) {
         this.matchTime += dt;
 
-        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4' || this.isXpMode()) {
+        if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4' || this.currentMode === 'lucky_bedwars' || this.isXpMode()) {
           const isRush = (this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4');
           this.updateBedwarsPhases(isRush ? dt * 2 : dt);
+        }
+
+        if (this.currentMode === 'the_bridge') {
+          this.updateTheBridge(dt);
+        }
+
+        if (this.currentMode === 'ctf') {
+          this.updateCtf(dt);
         }
 
         if (this.isXpMode()) {
@@ -2835,7 +3235,28 @@ class BedwarsGame {
         if (this.currentMode === 'survival_war' && window.survivalUI) {
           window.survivalUI.updateFurnaces(dt);
         }
-        if (this.currentMode === 'tnt_run') {
+        if (this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf') {
+      const mName = this.currentMode === 'the_bridge' ? '🎯 搭桥决斗 1v1' : (this.currentMode === 'gun_game' ? '🏆 武器进化决斗' : '🚩 红蓝夺旗战 8v8');
+      this.showBigBanner(`§6★ ${mName} · 胜利！ ★`, '恭喜夺得本场冠军！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = `§6★ ${mName} · 胜利！ ★`;
+          stats.innerHTML = `
+            🏆 获胜方: 红队 (玩家)<br>
+            ⚔️ 个人击杀: ${this.kills}<br>
+            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2000);
+      return;
+    }
+
+    if (this.currentMode === 'tnt_run') {
           this.updateTntRun(dt);
         }
 
