@@ -1874,21 +1874,7 @@ class BedwarsGame {
       this.addChatMessage('§4[起床战争] 红队的床已被敌人摧毁！红队成员将无法再次复活！');
     } else {
       this.bedsBroken++;
-      if (this.currentMode === 'gun_game' && this.gunGameLadder && this.player) {
-      this.gunGameTier = (this.gunGameTier || 0) + 1;
-      if (this.gunGameTier >= this.gunGameLadder.length) {
-        this.victory();
-        return;
-      }
-      const nextW = Object.assign({}, this.gunGameLadder[this.gunGameTier]);
-      this.player.hotbar[0] = nextW;
-      this.player.selectSlot(0);
-      this.player.updateHUD();
-      this.player.updateHeldItemVisual();
-      this.addChatMessage(`§e[武器进化] §a已升级至第 ${this.gunGameTier + 1}/${this.gunGameLadder.length} 阶：【${nextW.name}】！`);
-      this.updateScoreboard();
-    }
-    if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
+      if (this.isXpMode() && this.player && typeof this.player.grantXp === 'function') {
         this.player.grantXp(100);
         this.addChatMessage('§a[经验起床] 拆床成功！获得 §e+100 XP§a！');
       }
@@ -3235,28 +3221,7 @@ class BedwarsGame {
         if (this.currentMode === 'survival_war' && window.survivalUI) {
           window.survivalUI.updateFurnaces(dt);
         }
-        if (this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf') {
-      const mName = this.currentMode === 'the_bridge' ? '🎯 搭桥决斗 1v1' : (this.currentMode === 'gun_game' ? '🏆 武器进化决斗' : '🚩 红蓝夺旗战 8v8');
-      this.showBigBanner(`§6★ ${mName} · 胜利！ ★`, '恭喜夺得本场冠军！');
-      setTimeout(() => {
-        if (document.exitPointerLock) document.exitPointerLock();
-        const modal = document.getElementById('gameover-modal');
-        const title = document.getElementById('modal-title');
-        const stats = document.getElementById('modal-stats');
-        if (modal && title && stats) {
-          title.innerHTML = `§6★ ${mName} · 胜利！ ★`;
-          stats.innerHTML = `
-            🏆 获胜方: 红队 (玩家)<br>
-            ⚔️ 个人击杀: ${this.kills}<br>
-            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
-          `;
-          modal.style.display = 'block';
-        }
-      }, 2000);
-      return;
-    }
-
-    if (this.currentMode === 'tnt_run') {
+        if (this.currentMode === 'tnt_run') {
           this.updateTntRun(dt);
         }
 
