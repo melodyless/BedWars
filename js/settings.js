@@ -3,6 +3,8 @@ class BedwarsSettingsManager {
   constructor() {
     this.STORAGE_KEY = 'bedwars_settings_v1';
     this.data = this.load();
+    this._inputTestActive = false;
+    this._inputTestCleanup = null;
     this.bindEvents();
   }
 
@@ -104,6 +106,7 @@ class BedwarsSettingsManager {
 
     window.addEventListener('keydown', e => {
       if (e.code === 'KeyO' && !e.target.matches('input,textarea')) {
+        if (this._inputTestActive) return;
         const modal = document.getElementById('settings-modal');
         if (modal) {
           if (modal.style.display === 'flex') this.closeModal();
@@ -124,8 +127,110 @@ class BedwarsSettingsManager {
   }
 
   closeModal() {
+    this.stopInputTester();
     const modal = document.getElementById('settings-modal');
     if (modal) modal.style.display = 'none';
+  }
+
+  stopInputTester() {
+    this._inputTestActive = false;
+    if (typeof this._inputTestCleanup === 'function') {
+      try { this._inputTestCleanup(); } catch (e) {}
+      this._inputTestCleanup = null;
+    }
+  }
+
+  startInputTester() {
+    this.stopInputTester();
+    const panel = document.getElementById('input-test-panel');
+    if (!panel) return;
+    this._inputTestActive = true;
+
+    const lastKeyEl = document.getElementById('it-last-key');
+    const mousePosEl = document.getElementById('it-mouse-pos');
+    const wheelEl = document.getElementById('it-wheel-info');
+    const pad = document.getElementById('input-test-mouse-pad');
+    let wheelCount = 0;
+    const testedKeys = new Set();
+    const testedMouse = new Set();
+
+    const setBadgeState = (el, active, tested) => {
+      if (!el) return;
+      if (active) {
+        el.style.background = '#16a34a';
+        el.style.borderColor = '#4ade80';
+        el.style.color = '#fff';
+      } else if (tested) {
+        el.style.background = 'rgba(14, 116, 144, 0.55)';
+        el.style.borderColor = '#22d3ee';
+        el.style.color = '#e0f2fe';
+      } else {
+        el.style.background = '#1e293b';
+        el.style.borderColor = '#475569';
+        el.style.color = '#cbd5e1';
+      }
+    };
+
+    const onKeyDown = e => {
+      if (!this._inputTestActive) return;
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+      testedKeys.add(e.code);
+      if (lastKeyEl) lastKeyEl.innerText = `按下: ${e.key === ' ' ? 'Space' : e.key} (${e.code})`;
+      const badge = panel.querySelector(`[data-it-key="${e.code}"]`);
+      setBadgeState(badge, true, true);
+    };
+    const onKeyUp = e => {
+      if (!this._inputTestActive) return;
+      const badge = panel.querySelector(`[data-it-key="${e.code}"]`);
+      setBadgeState(badge, false, testedKeys.has(e.code));
+    };
+    const onMouseDown = e => {
+      if (!this._inputTestActive) return;
+      testedMouse.add(e.button);
+      setBadgeState(panel.querySelector(`[data-it-mb="${e.button}"]`), true, true);
+    };
+    const onMouseUp = e => {
+      if (!this._inputTestActive) return;
+      setBadgeState(panel.querySelector(`[data-it-mb="${e.button}"]`), false, testedMouse.has(e.button));
+    };
+    const onWheel = e => {
+      if (!this._inputTestActive) return;
+      wheelCount++;
+      const dir = e.deltaY < 0 ? '向上 ↑' : '向下 ↓';
+      if (wheelEl) wheelEl.innerText = `${dir} (${wheelCount})`;
+      const wb = panel.querySelector('[data-it-mb="wheel"]');
+      setBadgeState(wb, true, true);
+      setTimeout(() => setBadgeState(wb, false, true), 180);
+    };
+    const onMouseMove = e => {
+      if (!this._inputTestActive || !mousePosEl) return;
+      mousePosEl.innerText = `X:${e.clientX} Y:${e.clientY} (Δ${e.movementX || 0},${e.movementY || 0})`;
+    };
+    const onContextMenu = e => {
+      if (this._inputTestActive) e.preventDefault();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    if (pad) {
+      pad.addEventListener('mousedown', onMouseDown);
+      pad.addEventListener('wheel', onWheel, { passive: true });
+      pad.addEventListener('mousemove', onMouseMove);
+      pad.addEventListener('contextmenu', onContextMenu);
+    }
+    window.addEventListener('mouseup', onMouseUp);
+
+    this._inputTestCleanup = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      if (pad) {
+        pad.removeEventListener('mousedown', onMouseDown);
+        pad.removeEventListener('wheel', onWheel);
+        pad.removeEventListener('mousemove', onMouseMove);
+        pad.removeEventListener('contextmenu', onContextMenu);
+      }
+      window.removeEventListener('mouseup', onMouseUp);
+    };
   }
 
   renderModal() {
@@ -184,6 +289,37 @@ class BedwarsSettingsManager {
           <span style="font-size:13px;">✨ 粒子特效（关闭可提升帧率）</span>
           <input id="set-particles" type="checkbox" ${d.particlesEnabled ? 'checked' : ''} style="width:18px;height:18px;">
         </div>
+
+        <div style="border-top:1px dashed rgba(148,163,184,0.35);padding-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:bold;color:#38bdf8;">⌨️🖱️ 鼠标与键盘检测</span>
+            <div style="display:flex;gap:6px;">
+              <button id="it-toggle-btn" type="button" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;">开始检测</button>
+              <button id="it-reset-btn" type="button" style="background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;display:none;">重置</button>
+            </div>
+          </div>
+          <div id="input-test-panel" style="display:none;flex-direction:column;gap:8px;background:rgba(15,23,42,0.75);border:1px solid #334155;border-radius:8px;padding:10px;">
+            <div id="input-test-mouse-pad" style="border:1px dashed #38bdf8;border-radius:6px;padding:8px;text-align:center;font-size:12px;color:#94a3b8;user-select:none;cursor:crosshair;">
+              在此区域移动鼠标 / 点击左中右键 / 滚动滚轮测试
+              <div id="it-mouse-pos" style="color:#e2e8f0;font-family:monospace;margin-top:4px;">X:-- Y:-- (Δ0,0)</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+              <span data-it-mb="0" style="padding:3px 8px;border:1px solid #475569;border-radius:4px;font-size:11px;background:#1e293b;color:#cbd5e1;">左键</span>
+              <span data-it-mb="1" style="padding:3px 8px;border:1px solid #475569;border-radius:4px;font-size:11px;background:#1e293b;color:#cbd5e1;">中键</span>
+              <span data-it-mb="2" style="padding:3px 8px;border:1px solid #475569;border-radius:4px;font-size:11px;background:#1e293b;color:#cbd5e1;">右键</span>
+              <span data-it-mb="wheel" style="padding:3px 8px;border:1px solid #475569;border-radius:4px;font-size:11px;background:#1e293b;color:#cbd5e1;">滚轮: <b id="it-wheel-info">--</b></span>
+            </div>
+            <div style="font-size:12px;color:#fbbf24;text-align:center;" id="it-last-key">按下任意键盘按键进行检测...</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;">
+              ${[
+                ['KeyW', 'W'], ['KeyA', 'A'], ['KeyS', 'S'], ['KeyD', 'D'],
+                ['Space', 'Space'], ['ShiftLeft', 'Shift'],
+                ['KeyE', 'E'], ['KeyG', 'G'], ['KeyV', 'V'], ['KeyQ', 'Q'],
+                ['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4'], ['Digit5', '5']
+              ].map(([code, label]) => `<span data-it-key="${code}" style="padding:2px 7px;border:1px solid #475569;border-radius:4px;font-size:11px;background:#1e293b;color:#cbd5e1;font-family:monospace;">${label}</span>`).join('')}
+            </div>
+          </div>
+        </div>
       </div>
     `;
 
@@ -220,6 +356,43 @@ class BedwarsSettingsManager {
       this.data.particlesEnabled = e.target.checked;
       this.save();
     };
+
+    const itToggleBtn = document.getElementById('it-toggle-btn');
+    const itResetBtn = document.getElementById('it-reset-btn');
+    const itPanel = document.getElementById('input-test-panel');
+    if (itToggleBtn && itPanel) {
+      itToggleBtn.onclick = () => {
+        if (this._inputTestActive) {
+          this.stopInputTester();
+          itPanel.style.display = 'none';
+          if (itResetBtn) itResetBtn.style.display = 'none';
+          itToggleBtn.innerText = '开始检测';
+          itToggleBtn.style.background = '#0284c7';
+        } else {
+          itPanel.style.display = 'flex';
+          if (itResetBtn) itResetBtn.style.display = 'inline-block';
+          itToggleBtn.innerText = '停止检测';
+          itToggleBtn.style.background = '#dc2626';
+          this.startInputTester();
+        }
+      };
+    }
+    if (itResetBtn && itPanel) {
+      itResetBtn.onclick = () => {
+        itPanel.querySelectorAll('[data-it-key],[data-it-mb]').forEach(el => {
+          el.style.background = '#1e293b';
+          el.style.borderColor = '#475569';
+          el.style.color = '#cbd5e1';
+        });
+        const lk = document.getElementById('it-last-key');
+        const wi = document.getElementById('it-wheel-info');
+        const mp = document.getElementById('it-mouse-pos');
+        if (lk) lk.innerText = '按下任意键盘按键进行检测...';
+        if (wi) wi.innerText = '--';
+        if (mp) mp.innerText = 'X:-- Y:-- (Δ0,0)';
+        if (this._inputTestActive) this.startInputTester();
+      };
+    }
   }
 }
 
