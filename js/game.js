@@ -1331,27 +1331,26 @@ class BedwarsGame {
     this.endBossIsRespawning = false;
     this.endBossRespawnTimer = 0;
 
-    // Spawn Boss on ground level (prefer solid ground with 2 air blocks above, never on roof)
+    // Spawn Boss strictly on flat ground floor (y = 0.6), never on center platform/roof
     let spawnX = 0;
-    let spawnZ = 0;
-    let spawnY = 1.2;
-    if (this.world && this.world.voxelMap) {
-      const candidates = [[0, 0], [0, 4], [4, 0], [-4, 0], [0, -4]];
-      let found = false;
+    let spawnZ = 8;
+    const spawnY = 0.6;
+    if (this.world) {
+      const candidates = [
+        [0, 8], [8, 0], [-8, 0], [0, -8],
+        [6, 6], [-6, 6], [6, -6], [-6, -6],
+        [0, 6], [6, 0], [-6, 0], [0, -6]
+      ];
       for (const [cx, cz] of candidates) {
-        for (let y = -1; y <= 3; y++) {
-          const b = this.world.voxelMap.get(`${cx},${y},${cz}`);
-          const a1 = this.world.voxelMap.get(`${cx},${y + 1},${cz}`);
-          const a2 = this.world.voxelMap.get(`${cx},${y + 2},${cz}`);
-          if (b && b.solid && !a1 && !a2) {
-            spawnX = cx;
-            spawnZ = cz;
-            spawnY = y + 1.0;
-            found = true;
-            break;
-          }
+        const b = this.world.getBlock(cx, 0, cz);
+        const a1 = this.world.getBlock(cx, 1, cz);
+        const a2 = this.world.getBlock(cx, 2, cz);
+        const a3 = this.world.getBlock(cx, 3, cz);
+        if (b && b.solid && !a1 && !a2 && !a3) {
+          spawnX = cx;
+          spawnZ = cz;
+          break;
         }
-        if (found) break;
       }
     }
 
@@ -1375,7 +1374,7 @@ class BedwarsGame {
 
     // Violet shockwave particles
     if (window.WeaponModelBuilder && typeof window.WeaponModelBuilder.spawnSmashShockwave === 'function') {
-      window.WeaponModelBuilder.spawnSmashShockwave(this.world, new THREE.Vector3(0, spawnY, 0));
+      window.WeaponModelBuilder.spawnSmashShockwave(this.world, new THREE.Vector3(spawnX, spawnY, spawnZ));
     }
 
     if (isRespawn) {

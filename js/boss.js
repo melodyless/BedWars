@@ -47,10 +47,10 @@
         colorStr: '#d946ef',
         colorHex: 0xd946ef,
         prefix: '§5',
-        spawn: new THREE.Vector3(0, 9.2, 0),
-        bed: new THREE.Vector3(0, 9.2, 0),
-        gen: new THREE.Vector3(0, 9.2, 0),
-        shop: new THREE.Vector3(0, 9.2, 0),
+        spawn: new THREE.Vector3(0, 0.6, 8),
+        bed: new THREE.Vector3(0, 0.6, 8),
+        gen: new THREE.Vector3(0, 0.6, 8),
+        shop: new THREE.Vector3(0, 0.6, 8),
         wool: 'PURPLE_WOOL'
       };
 
