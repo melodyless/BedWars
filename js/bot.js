@@ -1688,13 +1688,24 @@ class Bot {
     return nearest;
   }
 
-  // Find nearest emerald spawner in center island (prefer same elevation so bots don't stall under 2nd floor)
+  // Find nearest emerald spawner in center island (bots now also actively target 2nd-floor emerald generators!)
   findNearestEmeraldSpawner() {
     const gm = window.game ? (window.game.generatorManager || window.game.generators) : null;
     if (!gm || !gm.spawners) return null;
     const allEmeralds = gm.spawners.filter(s => s.type === 'emerald');
-    const sameLevel = allEmeralds.filter(s => Math.abs(s.y - this.position.y) < 3.5);
-    const spawners = sameLevel.length > 0 ? sameLevel : allEmeralds;
+    const upperEmeralds = allEmeralds.filter(s => s.floor === 2);
+    if (this._preferUpperEmerald === undefined && upperEmeralds.length > 0) {
+      this._preferUpperEmerald = (Math.random() < 0.5);
+    }
+    let spawners = allEmeralds;
+    if (this.position.y >= 3.5 && upperEmeralds.length > 0) {
+      spawners = upperEmeralds;
+    } else if (this._preferUpperEmerald && upperEmeralds.length > 0 && this.woolCount >= 4) {
+      spawners = upperEmeralds;
+    } else {
+      const sameLevel = allEmeralds.filter(s => Math.abs(s.y - this.position.y) < 3.5);
+      if (sameLevel.length > 0) spawners = sameLevel;
+    }
     let nearest = null;
     let minDist = 9999;
     for (const s of spawners) {
@@ -2981,12 +2992,33 @@ class Bot {
           break;
         }
 
-        // Opportunistic scavenging if an emerald drop is nearby
+        // Climb/pillar up with wool when targeting a 2nd-floor emerald generator near the center island
+        const distToEmeXZ = Math.hypot(emeSpawner.x - this.position.x, emeSpawner.z - this.position.z);
+        const needClimbUp = (emeSpawner.y - this.position.y) > 2.2;
+        if (needClimbUp && distToEmeXZ < 12.0 && this.woolCount > 0) {
+          this.moveTo(emeSpawner.x, emeSpawner.z, this.speed * 0.7);
+          if (this.onGround && this.jumpCooldown <= 0) {
+            const pbx = Math.floor(this.position.x + 0.5);
+            const pby = Math.floor(this.position.y + 0.5);
+            const pbz = Math.floor(this.position.z + 0.5);
+            this.velocity.y = this.jumpForce;
+            this.onGround = false;
+            this.jumpCooldown = 0.42;
+            if (!this.world.getBlock(pbx, pby, pbz)) {
+              const myWool = (this.teamData[this.team] && this.teamData[this.team].wool) || 'BLUE_WOOL';
+              this.world.setBlock(pbx, pby, pbz, myWool, true);
+              this.woolCount = Math.max(0, this.woolCount - 1);
+            }
+          }
+          break;
+        }
+
+        // Opportunistic scavenging if an emerald drop is nearby on same elevation
         const nearbyDrop = this.findNearbyValuableDrop(7.5);
-        if (nearbyDrop) {
+        if (nearbyDrop && Math.abs(nearbyDrop.mesh.position.y - this.position.y) < 3.0) {
           this.moveTo(nearbyDrop.mesh.position.x, nearbyDrop.mesh.position.z, this.speed);
         } else {
-          if (this.woolCount <= 0 && Math.hypot(emeSpawner.x - this.position.x, emeSpawner.z - this.position.z) > 3.0) {
+          if (this.woolCount <= 0 && distToEmeXZ > 3.0) {
             this.state = (this.resources.iron >= 4) ? 'SHOP' : 'GATHER';
             this.stateTimer = 0;
             this.activeBridgeAxis = null;
@@ -3001,8 +3033,8 @@ class Bot {
           }
         }
 
-        const distToEme = Math.hypot(emeSpawner.x - this.position.x, emeSpawner.z - this.position.z);
-        if (distToEme < 2.8) {
+        const distToEme = distToEmeXZ;
+        if (distToEme < 2.8 && Math.abs(emeSpawner.y - this.position.y) < 2.2) {
           this.moveTo(emeSpawner.x, emeSpawner.z, this.speed * 0.65);
           if (!this.islandStayTimer) this.islandStayTimer = 0;
           this.islandStayTimer += dt;

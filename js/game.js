@@ -1331,26 +1331,37 @@ class BedwarsGame {
     this.endBossIsRespawning = false;
     this.endBossRespawnTimer = 0;
 
-    // End Map center is x=0, z=0. The central monolith reaches y=8.
-    let spawnY = 9.2;
+    // Spawn Boss on ground level (prefer solid ground with 2 air blocks above, never on roof)
+    let spawnX = 0;
+    let spawnZ = 0;
+    let spawnY = 1.2;
     if (this.world && this.world.voxelMap) {
-      for (let y = 30; y >= -5; y--) {
-        const key = `0,${y},0`;
-        const b = this.world.voxelMap.get(key);
-        if (b && b.solid) {
-          spawnY = y + 1.2;
-          break;
+      const candidates = [[0, 0], [0, 4], [4, 0], [-4, 0], [0, -4]];
+      let found = false;
+      for (const [cx, cz] of candidates) {
+        for (let y = -1; y <= 3; y++) {
+          const b = this.world.voxelMap.get(`${cx},${y},${cz}`);
+          const a1 = this.world.voxelMap.get(`${cx},${y + 1},${cz}`);
+          const a2 = this.world.voxelMap.get(`${cx},${y + 2},${cz}`);
+          if (b && b.solid && !a1 && !a2) {
+            spawnX = cx;
+            spawnZ = cz;
+            spawnY = y + 1.0;
+            found = true;
+            break;
+          }
         }
+        if (found) break;
       }
     }
 
     if (this.endBoss) {
       // Clean reuse and respawn of existing boss instance (zero array splicing, zero memory leak)
-      this.endBoss.spawnPoint = new THREE.Vector3(0, spawnY, 0);
+      this.endBoss.spawnPoint = new THREE.Vector3(spawnX, spawnY, spawnZ);
       this.endBoss.respawn();
     } else if (window.EndBoss) {
       this.endBoss = new window.EndBoss(this.scene, this.world, {
-        spawnPos: { x: 0, y: spawnY, z: 0 }
+        spawnPos: { x: spawnX, y: spawnY, z: spawnZ }
       });
       this.bots.push(this.endBoss);
     }
@@ -3346,7 +3357,7 @@ class BedwarsGame {
         } else if (this.endBoss && !this.endBoss.isDead) {
           bossStatusHtml = `
             <div style="font-size: 13px; color: #ec4899; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(236, 72, 153, 0.4);">
-              👑 末地领主: <span style="color:#f0abfc; font-weight:bold;">${Math.max(0, Math.round(this.endBoss.health))}/${this.endBoss.maxHealth || 500} HP</span>
+              👑 末地领主: <span style="color:#f0abfc; font-weight:bold;">${Math.max(0, Math.round(this.endBoss.health))}/${this.endBoss.maxHealth || 100} HP</span>
             </div>
           `;
         } else if (this.endBossIsRespawning) {

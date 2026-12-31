@@ -25,11 +25,11 @@
       });
 
       this.isBoss = true;
-      this.maxHealth = 500;
-      this.health = 500;
-      this.damage = 10;          // 10 attack damage as requested
+      this.maxHealth = 100;
+      this.health = 100;
+      this.damage = 6;          // Nerfed from 10 to 6
       this.armorTier = 'none';    // 0 armor (no armor reduction) as requested
-      this.weaponTier = 'diamond'; // Diamond blade dealing exactly 10 base damage
+      this.weaponTier = 'iron';   // Slightly nerfed weapon tier
       this.critChance = 0;        // Consistent 10 damage without random multipliers
       this.speed = 5.2;
       this.sprintSpeed = 6.4;
@@ -496,8 +496,10 @@
     respawn() {
       this.isDead = false;
       this.health = this.maxHealth;
-      const spawnY = this.spawnPoint ? this.spawnPoint.y : 9.2;
-      this.position.set(0, spawnY, 0);
+      const spawnY = this.spawnPoint ? this.spawnPoint.y : 1.2;
+      const sx = this.spawnPoint ? this.spawnPoint.x : 0;
+      const sz = this.spawnPoint ? this.spawnPoint.z : 4;
+      this.position.set(sx, spawnY, sz);
       this.velocity.set(0, 0, 0);
       this.group.position.copy(this.position);
       this.group.visible = true;
