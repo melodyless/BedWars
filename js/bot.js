@@ -2992,25 +2992,44 @@ class Bot {
           break;
         }
 
-        // Climb/pillar up with wool when targeting a 2nd-floor emerald generator near the center island
+        // Climb/pillar up with wool ONLY when overhead sky is completely clear (never wedge under 2nd-floor ceiling or pillar!)
         const distToEmeXZ = Math.hypot(emeSpawner.x - this.position.x, emeSpawner.z - this.position.z);
         const needClimbUp = (emeSpawner.y - this.position.y) > 2.2;
         if (needClimbUp && distToEmeXZ < 12.0 && this.woolCount > 0) {
-          this.moveTo(emeSpawner.x, emeSpawner.z, this.speed * 0.7);
-          if (this.onGround && this.jumpCooldown <= 0) {
-            const pbx = Math.floor(this.position.x + 0.5);
-            const pby = Math.floor(this.position.y + 0.5);
-            const pbz = Math.floor(this.position.z + 0.5);
-            this.velocity.y = this.jumpForce;
-            this.onGround = false;
-            this.jumpCooldown = 0.42;
-            if (!this.world.getBlock(pbx, pby, pbz)) {
-              const myWool = (this.teamData[this.team] && this.teamData[this.team].wool) || 'BLUE_WOOL';
-              this.world.setBlock(pbx, pby, pbz, myWool, true);
-              this.woolCount = Math.max(0, this.woolCount - 1);
+          const pbx = Math.floor(this.position.x + 0.5);
+          const pby = Math.floor(this.position.y + 0.5);
+          const pbz = Math.floor(this.position.z + 0.5);
+          let clearOverhead = true;
+          for (let dy = 1; dy <= 5; dy++) {
+            if (this.world.getBlock(pbx, pby + dy, pbz)) {
+              clearOverhead = false;
+              break;
             }
           }
-          break;
+          if (!clearOverhead || distToEmeXZ < 2.6 || (this._towerJumps || 0) >= 10) {
+            // Overhead ceiling or pillar directly above -> switch to ground-level emerald instead of getting stuck
+            this._preferUpperEmerald = false;
+            this._towerJumps = 0;
+            this.moveTo(emeSpawner.x, emeSpawner.z, this.speed);
+          } else {
+            // Clean vertical tower-up in open air (zero horizontal drift so bot stays on top of placed wool)
+            this.velocity.x = 0;
+            this.velocity.z = 0;
+            if (this.onGround && this.jumpCooldown <= 0) {
+              this.velocity.y = this.jumpForce;
+              this.onGround = false;
+              this.jumpCooldown = 0.45;
+              this._towerJumps = (this._towerJumps || 0) + 1;
+              if (!this.world.getBlock(pbx, pby, pbz)) {
+                const myWool = (this.teamData[this.team] && this.teamData[this.team].wool) || 'BLUE_WOOL';
+                this.world.setBlock(pbx, pby, pbz, myWool, true);
+                this.woolCount = Math.max(0, this.woolCount - 1);
+              }
+            }
+            break;
+          }
+        } else if (!needClimbUp) {
+          this._towerJumps = 0;
         }
 
         // Opportunistic scavenging if an emerald drop is nearby on same elevation
