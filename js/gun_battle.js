@@ -205,7 +205,7 @@
       } else if (hitEntity) {
         const kb = dir.clone().setY(0.1).normalize().multiplyScalar(0.35);
         const dmg = (window.game && window.game.currentMode === 'biohazard' && (hitEntity.team === 'bio_zombie' || hitEntity.isBioZombie))
-          ? Math.round(gun.damage * 1.35)
+          ? Math.max(2, Math.round(gun.damage * 0.55))
           : gun.damage;
         if (hitIsPlayer) {
           hitEntity.takeDamage(dmg, kb, true, shooter);

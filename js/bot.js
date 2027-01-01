@@ -2033,6 +2033,13 @@ class Bot {
       return;
     }
 
+    // Biohazard Mode: NEVER gather ores or visit shop! Always hunt/fight enemies in COMBAT.
+    if (window.game && window.game.currentMode === 'biohazard') {
+      this.state = 'COMBAT';
+      this.stateTimer = 0;
+      return;
+    }
+
     // Survival War Mode: Gather & upgrade during 10-min survival phase; hunt enemy teams in Duel Arena!
     if (window.game && window.game.currentMode === 'survival_war') {
       if (window.game.survivalDuelStarted) {
@@ -3408,7 +3415,8 @@ class Bot {
         this.gunCooldown = Math.max(0, (this.gunCooldown || 0) - dt);
         if (this.gunId && curDist < 45.0 && this.hasLineOfSight(targetPos) && this.gunCooldown <= 0 && window.fireGun && window.GUN_MAP) {
           const gunCfg = window.GUN_MAP[this.gunId] || window.GUN_MAP.gun_rifle;
-          this.gunCooldown = Math.max(0.22, gunCfg.fireRate * 1.35);
+          const isBio = (window.game && window.game.currentMode === 'biohazard');
+          this.gunCooldown = isBio ? Math.max(0.45, gunCfg.fireRate * 2.2) : Math.max(0.22, gunCfg.fireRate * 1.35);
           const origin = new THREE.Vector3(this.position.x, this.position.y + 1.45, this.position.z);
           const aimTarget = new THREE.Vector3(targetPos.x, targetPos.y + 1.15, targetPos.z);
           const dir = aimTarget.sub(origin).normalize();
@@ -3467,6 +3475,9 @@ class Bot {
           }
 
           const hitDir = new THREE.Vector3(dx, 0, dz).normalize();
+          if (window.game && window.game.currentMode === 'biohazard' && this.team === 'bio_zombie') {
+            finalDmg = 999; // Biohazard zombies 1-shot infect humans!
+          }
           const nearVoidEdge = !this.hasGroundBelow(targetPos.x + hitDir.x * 2.5, targetPos.z + hitDir.z * 2.5);
           const useKbStick = (this.weaponTier === 'knockback_stick') || (this.hasKnockbackStick && (nearVoidEdge || Math.random() < 0.45));
           const kbDir = useKbStick ? hitDir.clone().multiplyScalar(5.0) : hitDir;

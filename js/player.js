@@ -734,8 +734,9 @@ class Player {
     let closestBot = null;
     let closestDist = 3.8;
 
+    const myTeam = this.isBioZombie ? 'bio_zombie' : 'red';
     for (const b of botList) {
-      if (!b || b.isDead || b.team === 'red') continue; // Do not attack friendly teammates!
+      if (!b || b.isDead || b.team === myTeam) continue; // Do not attack friendly teammates!
       const toBot = new THREE.Vector3().subVectors(b.position, origin);
       const dist = toBot.length();
       if (dist < closestDist) {
@@ -811,6 +812,9 @@ class Player {
         window.WeaponModelBuilder.spawnHitSparks(this.world, closestBot.position, sparkColor);
       }
 
+      if (window.game && window.game.currentMode === 'biohazard' && this.isBioZombie) {
+        dmg = 999; // Biohazard zombie player 1-shot infects humans!
+      }
       this.lastAttackTime = performance.now();
       const isKbStick = (held && held.id === 'knockback_stick');
       const kbDir = isKbStick ? dir.clone().multiplyScalar(5.0) : dir;
