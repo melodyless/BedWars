@@ -165,8 +165,9 @@
           hitIsPlayer = false;
         }
       }
-      // Check human player if shooter is blue bot
-      if (!isPlayer && shooterTeam !== 'red' && player && !player.isDead) {
+      // Check human player if hostile to shooter (blue vs red human, or red human vs zombie player)
+      const playerHostile = !isPlayer && player && !player.isDead && (player.isBioZombie ? shooterTeam !== 'bio_zombie' : shooterTeam !== 'red');
+      if (playerHostile) {
         const d = rayHitsBox(origin, dir, maxDist, player.position);
         if (d !== null && d < maxDist) {
           maxDist = d;
@@ -191,22 +192,25 @@
           const dist = b.position.distanceTo(endPoint);
           if (dist <= gun.explosiveRadius) {
             const kb = b.position.clone().sub(endPoint).setY(0.3).normalize();
-            b.takeDamage(Math.max(4, Math.round(gun.damage * (1 - dist / (gun.explosiveRadius * 1.4)))), kb, shooterName);
+            b.takeDamage(Math.max(4, Math.round(gun.damage * (1 - dist / (gun.explosiveRadius * 1.4)))), kb, shooterName, shooter);
           }
         }
-        if (!isPlayer && shooterTeam !== 'red' && player && !player.isDead) {
+        if (playerHostile) {
           const dist = player.position.distanceTo(endPoint);
           if (dist <= gun.explosiveRadius) {
             const kb = player.position.clone().sub(endPoint).setY(0.3).normalize();
-            player.takeDamage(Math.max(4, Math.round(gun.damage * (1 - dist / (gun.explosiveRadius * 1.4)))), kb, true);
+            player.takeDamage(Math.max(4, Math.round(gun.damage * (1 - dist / (gun.explosiveRadius * 1.4)))), kb, true, shooter);
           }
         }
       } else if (hitEntity) {
         const kb = dir.clone().setY(0.1).normalize().multiplyScalar(0.35);
+        const dmg = (window.game && window.game.currentMode === 'biohazard' && (hitEntity.team === 'bio_zombie' || hitEntity.isBioZombie))
+          ? Math.round(gun.damage * 1.35)
+          : gun.damage;
         if (hitIsPlayer) {
-          hitEntity.takeDamage(gun.damage, kb, true);
+          hitEntity.takeDamage(dmg, kb, true, shooter);
         } else {
-          hitEntity.takeDamage(gun.damage, kb, shooterName);
+          hitEntity.takeDamage(dmg, kb, shooterName, shooter);
           if (isPlayer && window.game && hitEntity.isDead) {
             window.game.kills++;
           }
@@ -255,7 +259,7 @@
 
     updateAutoFire(player) {
       const game = window.game;
-      const isGunMode = !!(game && game.currentMode === 'gun_battle' && game.isGameRunning);
+      const isGunMode = !!(game && (game.currentMode === 'gun_battle' || (game.currentMode === 'biohazard' && player && !player.isBioZombie)) && game.isGameRunning);
       const btn = this.ensureAutoFireBtn();
       btn.style.display = isGunMode ? 'block' : 'none';
       if (!isGunMode || !this.autoFire || !player || player.isDead || this.isModalOpen || player.chestIsOpen || player.backpackIsOpen) return;

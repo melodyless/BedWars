@@ -3404,7 +3404,18 @@ class Bot {
           this.targetYaw = Math.atan2(dx, dz);
         }
 
-        // 4. Mace Leap-Smash: bots holding a Mace actively leap high to land crushing smash hits!
+        // 4. Bots holding guns actively shoot visible targets in COMBAT (e.g. Biohazard Humans)
+        this.gunCooldown = Math.max(0, (this.gunCooldown || 0) - dt);
+        if (this.gunId && curDist < 45.0 && this.hasLineOfSight(targetPos) && this.gunCooldown <= 0 && window.fireGun && window.GUN_MAP) {
+          const gunCfg = window.GUN_MAP[this.gunId] || window.GUN_MAP.gun_rifle;
+          this.gunCooldown = Math.max(0.22, gunCfg.fireRate * 1.35);
+          const origin = new THREE.Vector3(this.position.x, this.position.y + 1.45, this.position.z);
+          const aimTarget = new THREE.Vector3(targetPos.x, targetPos.y + 1.15, targetPos.z);
+          const dir = aimTarget.sub(origin).normalize();
+          window.fireGun(this, origin, dir, gunCfg.id, false);
+        }
+
+        // 4b. Mace Leap-Smash: bots holding a Mace actively leap high to land crushing smash hits!
         const hasMaceNow = (this.weaponTier === 'mace' || this.hasMace);
         if (hasMaceNow && curDist < 4.5 && this.onGround && this.jumpCooldown <= 0) {
           this.velocity.y = 11.5;
