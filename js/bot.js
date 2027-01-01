@@ -1319,7 +1319,7 @@ class Bot {
         this.weaponTier = 'iron';
         window.game.addChatMessage(`§2[生化危机] §f${this.name} §2已被感染为生化幽灵！`);
       }
-      const delay = wasHuman ? 2500 : 3500;
+      const delay = wasHuman ? 2500 : 6000;
       setTimeout(() => {
         if (window.game && window.game.isGameRunning) {
           this.respawn();
@@ -1405,6 +1405,7 @@ class Bot {
     this.bowCooldown = Math.max(0, this.bowCooldown - dt);
     this.wTapTimer = Math.max(0, this.wTapTimer - dt);
     this.knockbackStunTimer = Math.max(0, (this.knockbackStunTimer || 0) - dt);
+    if (this.bioSlowTimer > 0) this.bioSlowTimer = Math.max(0, this.bioSlowTimer - dt);
     if (this.shareCooldown > 0) this.shareCooldown -= dt;
     if (this.patrolTimer > 0) this.patrolTimer -= dt;
 
@@ -3405,9 +3406,12 @@ class Bot {
           const moveVz = (dirZ * forwardWeight + perpZ * this.strafeDir * strafeWeight) * this.sprintSpeed;
 
           if (!(this.knockbackStunTimer > 0)) {
-            this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveVx, dt * 10.0);
-            this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveVz, dt * 10.0);
-          }
+      const slowMult = (this.bioSlowTimer > 0) ? 0.55 : 1.0;
+      const moveVx = (dirX * forwardWeight + perpX * this.strafeDir * strafeWeight) * this.sprintSpeed * slowMult;
+      const moveVz = (dirZ * forwardWeight + perpZ * this.strafeDir * strafeWeight) * this.sprintSpeed * slowMult;
+      this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveVx, dt * 10.0);
+      this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveVz, dt * 10.0);
+    }
           this.targetYaw = Math.atan2(dx, dz);
         }
 

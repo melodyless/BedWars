@@ -569,6 +569,8 @@ class BedwarsGame {
     this.bioStarted = false;
     this.bioGraceTimer = 8;
     this.bioSurvivalTimer = 120;
+    this.bioHeroActivated = false;
+    this.bioDamageBonus = 1.0;
     this.vanishingBlocks = [];
     this.vanishingSet = new Set();
     this.tntRunTickTimer = 0;
@@ -654,8 +656,10 @@ class BedwarsGame {
         { id: 'gun_smg', gunId: 'gun_smg', name: '冲锋枪', type: 'gun', count: 1 },
         { id: 'gun_sniper', gunId: 'gun_sniper', name: '狙击枪', type: 'gun', count: 1 },
         { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
+        { id: 'wind_charge', name: '风弹 x8', type: 'utility', projectileType: 'wind_charge', count: 8 },
+        { id: 'fireball', name: '火焰弹 x4', type: 'utility', count: 4 },
         { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
-        null, null, null
+        null
       ];
       this.player.updateHUD();
       this.player.updateHeldItemVisual();
@@ -1762,7 +1766,7 @@ class BedwarsGame {
     this.bioStarted = true;
     const pPos = this.player ? this.player.position : new THREE.Vector3(0, 1, 0);
     const sorted = [...this.bots].sort((a, b) => b.position.distanceTo(pPos) - a.position.distanceTo(pPos));
-    const mothers = sorted.slice(0, 2);
+    const mothers = sorted.slice(0, 1);
     for (const m of mothers) {
       m.team = 'bio_zombie';
       m.isTeammate = false;
@@ -1777,7 +1781,7 @@ class BedwarsGame {
     if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
       window.soundManager.playExplosion();
     }
-    this.showBigBanner('§2☣ 生化母体觉醒！', '2名母体生化幽灵已出现！用枪械守住120秒！');
+    this.showBigBanner('§2☣ 生化母体觉醒！', '1名母体生化幽灵已出现！用枪械击退并守住120秒！');
     this.addChatMessage(`§2[生化危机] 母体 §a${mothers.map(m => m.name).join('、')} §2已觉醒！快上四角高台守点！`);
     this.updateScoreboard();
   }
@@ -1945,6 +1949,8 @@ class BedwarsGame {
     this.bioStarted = false;
     this.bioGraceTimer = 8;
     this.bioSurvivalTimer = 120;
+    this.bioHeroActivated = false;
+    this.bioDamageBonus = 1.0;
       this.addChatMessage('§e[夺旗战] §c红队旗帜已掉落并送回红队基地！');
     }
 
@@ -1991,6 +1997,8 @@ class BedwarsGame {
     this.bioStarted = false;
     this.bioGraceTimer = 8;
     this.bioSurvivalTimer = 120;
+    this.bioHeroActivated = false;
+    this.bioDamageBonus = 1.0;
       this.showBigBanner('§9★ 蓝队成功夺旗！ ★', `比分 ${this.ctfRedScore} : ${this.ctfBlueScore}（先夺3旗胜）`);
       this.updateScoreboard();
       if (this.ctfBlueScore >= 3) { this.defeat(); return; }
@@ -3568,6 +3576,29 @@ class BedwarsGame {
             this.bioSurvivalTimer -= dt;
             const aliveHumans = ((this.player && !this.player.isDead && !this.player.isBioZombie) ? 1 : 0)
               + (this.bots || []).filter(b => b && !b.isDead && b.team === 'red').length;
+            if (!this.bioHeroActivated && (aliveHumans <= 2 || this.bioSurvivalTimer <= 30) && aliveHumans > 0) {
+              this.bioHeroActivated = true;
+              if (this.player && !this.player.isDead && !this.player.isBioZombie) {
+                this.player.maxHealth = 140;
+                this.player.health = 140;
+                this.player.effects.speed = Math.max(this.player.effects.speed || 0, 35);
+                if (!this.player.hotbar.some(i => i && i.id === 'gun_rpg')) {
+                  this.player.addItem({ id: 'gun_rpg', gunId: 'gun_rpg', name: '终极 RPG', type: 'gun', count: 1 });
+                }
+                if (!this.player.hotbar.some(i => i && i.id === 'mace')) {
+                  this.player.addItem({ id: 'mace', name: '重锤', type: 'weapon', weaponType: 'mace', count: 1, damage: 6 });
+                }
+                this.player.updateHUD();
+              }
+              for (const b of (this.bots || [])) {
+                if (b && !b.isDead && b.team === 'red') {
+                  b.maxHealth = 120;
+                  b.health = 120;
+                }
+              }
+              this.showBigBanner('§6★ 终极猎手觉醒！ ★', '残局人类血量与火力翻倍，解锁RPG与重锤！');
+              this.addChatMessage('§6[生化模式] §e残局英雄模式已激活！所有幸存人类火力 ×2.0！');
+            }
             if (aliveHumans === 0 && this.player && this.player.isBioZombie) {
               this.victory();
             } else if (this.bioSurvivalTimer <= 0) {

@@ -203,14 +203,30 @@
           }
         }
       } else if (hitEntity) {
-        const kb = dir.clone().setY(0.1).normalize().multiplyScalar(0.35);
-        const dmg = (window.game && window.game.currentMode === 'biohazard' && (hitEntity.team === 'bio_zombie' || hitEntity.isBioZombie))
-          ? Math.max(4, Math.round(gun.damage * 1.0))
-          : gun.damage;
+        const isBio = !!(window.game && window.game.currentMode === 'biohazard');
+        const targetIsZombie = (hitEntity.team === 'bio_zombie' || hitEntity.isBioZombie);
+        const kbMult = (isBio && targetIsZombie)
+          ? ((gun.id === 'gun_sniper') ? 2.8 : (gun.id === 'gun_shotgun') ? 2.6 : 1.8)
+          : 0.35;
+        const kb = dir.clone().setY(0.12).normalize().multiplyScalar(kbMult);
+        let dmg = gun.damage;
+        if (isBio && targetIsZombie) {
+          const bonus = (window.game && window.game.bioDamageBonus) ? window.game.bioDamageBonus : 1.0;
+          const heroMult = (window.game && window.game.bioHeroActivated) ? 2.0 : 1.0;
+          dmg = Math.max(4, Math.round(gun.damage * bonus * heroMult));
+          if (hitEntity.velocity) {
+            hitEntity.velocity.x *= 0.45;
+            hitEntity.velocity.z *= 0.45;
+          }
+          hitEntity.bioSlowTimer = 0.55;
+        }
         if (hitIsPlayer) {
           hitEntity.takeDamage(dmg, kb, true, shooter);
         } else {
           hitEntity.takeDamage(dmg, kb, shooterName, shooter);
+          if (isBio && targetIsZombie && hitEntity.isDead && window.game) {
+            window.game.bioDamageBonus = Math.min(1.75, (window.game.bioDamageBonus || 1.0) + 0.15);
+          }
           if (isPlayer && window.game && hitEntity.isDead) {
             window.game.kills++;
           }
