@@ -1315,7 +1315,7 @@ class Bot {
         this.team = 'bio_zombie';
         this.isTeammate = false;
         this.gunId = null;
-        this.maxHealth = 48;
+        this.maxHealth = 140;
         this.weaponTier = 'iron';
         window.game.addChatMessage(`§2[生化危机] §f${this.name} §2已被感染为生化幽灵！`);
       }

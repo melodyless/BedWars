@@ -1764,8 +1764,8 @@ class BedwarsGame {
       m.team = 'bio_zombie';
       m.isTeammate = false;
       m.gunId = null;
-      m.maxHealth = 70;
-      m.health = 70;
+      m.maxHealth = 220;
+      m.health = 220;
       m.weaponTier = 'diamond';
       m.state = 'COMBAT';
       if (typeof m.updateEquipmentVisuals === 'function') m.updateEquipmentVisuals();
