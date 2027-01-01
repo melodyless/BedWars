@@ -3491,8 +3491,9 @@ class Bot {
           }
 
           const hitDir = new THREE.Vector3(dx, 0, dz).normalize();
-          if (window.game && window.game.currentMode === 'biohazard' && this.team === 'bio_zombie') {
-            finalDmg = target.entity.isBioHero ? 20 : 999; // 5 hits on Hunter (100 HP), 1-shot on normal Human!
+          if (window.game && window.game.currentMode === 'biohazard') {
+            if (this.team === 'bio_zombie') finalDmg = target.entity.isBioHero ? 20 : 999;
+            else if (this.isBioHero) finalDmg = 90;
           }
           const nearVoidEdge = !this.hasGroundBelow(targetPos.x + hitDir.x * 2.5, targetPos.z + hitDir.z * 2.5);
           const useKbStick = (this.weaponTier === 'knockback_stick') || (this.hasKnockbackStick && (nearVoidEdge || Math.random() < 0.45));

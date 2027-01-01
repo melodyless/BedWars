@@ -812,8 +812,9 @@ class Player {
         window.WeaponModelBuilder.spawnHitSparks(this.world, closestBot.position, sparkColor);
       }
 
-      if (window.game && window.game.currentMode === 'biohazard' && this.isBioZombie) {
-        dmg = closestBot.isBioHero ? 20 : 999; // 5 hits on Hunter (100 HP), 1-shot on normal Human!
+      if (window.game && window.game.currentMode === 'biohazard') {
+        if (this.isBioZombie) dmg = closestBot.isBioHero ? 20 : 999;
+        else if (this.isBioHero) dmg = 90;
       }
       this.lastAttackTime = performance.now();
       const isKbStick = (held && held.id === 'knockback_stick');
