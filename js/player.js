@@ -813,7 +813,7 @@ class Player {
       }
 
       if (window.game && window.game.currentMode === 'biohazard' && this.isBioZombie) {
-        dmg = 999; // Biohazard zombie player 1-shot infects humans!
+        dmg = closestBot.isBioHero ? 20 : 999; // 5 hits on Hunter (100 HP), 1-shot on normal Human!
       }
       this.lastAttackTime = performance.now();
       const isKbStick = (held && held.id === 'knockback_stick');
@@ -1880,7 +1880,8 @@ class Player {
     if (isGunDamage) reduction *= 0.25;
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
-    const actualDamage = isKbBrawl ? 1 : Math.max(1, Math.round(amount * (1 - reduction)));
+    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 20);
+    const actualDamage = isKbBrawl ? 1 : (isExactHeroHit ? 20 : Math.max(1, Math.round(amount * (1 - reduction))));
     this.health -= actualDamage;
     window.soundManager.playHit();
 

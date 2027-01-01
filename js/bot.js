@@ -1216,7 +1216,8 @@ class Bot {
     reduction = Math.min(0.85, reduction + teamProt * 0.15);
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
-    const actual = isKbBrawl ? 1 : Math.max(1, Math.round(amount * (1 - reduction)));
+    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 20);
+    const actual = isKbBrawl ? 1 : (isExactHeroHit ? 20 : Math.max(1, Math.round(amount * (1 - reduction))));
     this.health -= actual;
     this.updateNametag(true);
 
@@ -1311,6 +1312,17 @@ class Bot {
         window.game.kills = (window.game.kills || 0) + 1;
       }
       const wasHuman = (this.team === 'red');
+      if (!wasHuman && killerEntity && killerEntity.isBioHero) {
+        this.permanentlyDead = true;
+        window.game.addChatMessage(`§6[终极猎手] §e${killerEntity === window.player ? '玩家' : killerEntity.name} §f彻底消灭了生化幽灵 §2${this.name}§f（无法复活）！`);
+        window.game.updateScoreboard();
+        const remainingZombies = (window.game.bots || []).filter(b => b && b.team === 'bio_zombie' && !b.isDead).length
+          + ((window.player && !window.player.isDead && window.player.isBioZombie) ? 1 : 0);
+        if (remainingZombies === 0 && window.player && !window.player.isBioZombie) {
+          window.game.victory();
+        }
+        return;
+      }
       if (wasHuman && window.game.bioStarted) {
         this.team = 'bio_zombie';
         this.isTeammate = false;
@@ -3480,7 +3492,7 @@ class Bot {
 
           const hitDir = new THREE.Vector3(dx, 0, dz).normalize();
           if (window.game && window.game.currentMode === 'biohazard' && this.team === 'bio_zombie') {
-            finalDmg = 999; // Biohazard zombies 1-shot infect humans!
+            finalDmg = target.entity.isBioHero ? 20 : 999; // 5 hits on Hunter (100 HP), 1-shot on normal Human!
           }
           const nearVoidEdge = !this.hasGroundBelow(targetPos.x + hitDir.x * 2.5, targetPos.z + hitDir.z * 2.5);
           const useKbStick = (this.weaponTier === 'knockback_stick') || (this.hasKnockbackStick && (nearVoidEdge || Math.random() < 0.45));

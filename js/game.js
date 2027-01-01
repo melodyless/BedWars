@@ -586,6 +586,7 @@ class BedwarsGame {
       this.player.maxHealth = (isGunBattle || isBiohazard) ? 40 : 20;
       this.player.health = this.player.maxHealth;
       this.player.isBioZombie = false;
+      this.player.isBioHero = false;
       this.player.becomeBioZombiePending = false;
       this.player.team = 'red';
     }
@@ -3579,8 +3580,9 @@ class BedwarsGame {
             if (!this.bioHeroActivated && (aliveHumans <= 2 || this.bioSurvivalTimer <= 30) && aliveHumans > 0) {
               this.bioHeroActivated = true;
               if (this.player && !this.player.isDead && !this.player.isBioZombie) {
-                this.player.maxHealth = 140;
-                this.player.health = 140;
+                this.player.isBioHero = true;
+                this.player.maxHealth = 100;
+                this.player.health = 100;
                 this.player.effects.speed = Math.max(this.player.effects.speed || 0, 35);
                 if (!this.player.hotbar.some(i => i && i.id === 'gun_rpg')) {
                   this.player.addItem({ id: 'gun_rpg', gunId: 'gun_rpg', name: '终极 RPG', type: 'gun', count: 1 });
@@ -3592,12 +3594,13 @@ class BedwarsGame {
               }
               for (const b of (this.bots || [])) {
                 if (b && !b.isDead && b.team === 'red') {
-                  b.maxHealth = 120;
-                  b.health = 120;
+                  b.isBioHero = true;
+                  b.maxHealth = 100;
+                  b.health = 100;
                 }
               }
-              this.showBigBanner('§6★ 终极猎手觉醒！ ★', '残局人类血量与火力翻倍，解锁RPG与重锤！');
-              this.addChatMessage('§6[生化模式] §e残局英雄模式已激活！所有幸存人类火力 ×2.0！');
+              this.showBigBanner('§6★ 终极猎手觉醒！ ★', '猎手需5刀击败 · 被猎手击杀的僵尸无法复活！');
+              this.addChatMessage('§6[生化模式] §e残局猎手已觉醒！需5刀击杀，被猎手消灭的幽灵将永久出局！');
             }
             if (aliveHumans === 0 && this.player && this.player.isBioZombie) {
               this.victory();
