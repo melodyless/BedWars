@@ -583,6 +583,9 @@ class BedwarsGame {
     if (this.player) {
       this.player.maxHealth = (isGunBattle || isBiohazard) ? 40 : 20;
       this.player.health = this.player.maxHealth;
+      this.player.isBioZombie = false;
+      this.player.becomeBioZombiePending = false;
+      this.player.team = 'red';
     }
 
     this.survivalDuelStarted = false;
@@ -2650,18 +2653,19 @@ class BedwarsGame {
     }
 
     if (this.currentMode === 'biohazard') {
-      this.showBigBanner('§a★ 撤离成功 · 人类胜利！ ★', '你用枪械成功守住了 120 秒生化危机！');
+      const zWin = !!(this.player && this.player.isBioZombie);
+      this.showBigBanner(zWin ? '§2★ 生化幽灵胜利！ ★' : '§a★ 撤离成功 · 人类胜利！ ★', zWin ? '全部人类已被你和幽灵同伴感染！' : '你用枪械成功守住了 120 秒生化危机！');
       setTimeout(() => {
         if (document.exitPointerLock) document.exitPointerLock();
         const modal = document.getElementById('gameover-modal');
         const title = document.getElementById('modal-title');
         const stats = document.getElementById('modal-stats');
         if (modal && title && stats) {
-          title.innerHTML = '§a★ 生化模式 · 人类胜利！ ★';
+          title.innerHTML = zWin ? '§2★ 生化模式 · 幽灵胜利！ ★' : '§a★ 生化模式 · 人类胜利！ ★';
           stats.innerHTML = `
-            🏆 获胜阵营: 人类幸存者<br>
-            🔫 击杀幽灵: ${this.kills}<br>
-            ⏱️ 存活时间: 120 秒
+            🏆 获胜阵营: ${zWin ? '生化幽灵' : '人类幸存者'}<br>
+            ⚔️ 击杀/感染: ${this.kills}<br>
+            ⏱️ 比赛用时: ${Math.floor(this.matchTime)} 秒
           `;
           modal.style.display = 'block';
         }
@@ -3147,19 +3151,21 @@ class BedwarsGame {
       if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
       if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
       if (teamsContainer) {
-        let humans = (this.player && !this.player.isDead) ? 1 : 0;
-        let zombies = 0;
+        let humans = (this.player && !this.player.isDead && !this.player.isBioZombie) ? 1 : 0;
+        let zombies = (this.player && !this.player.isDead && this.player.isBioZombie) ? 1 : 0;
         for (const b of this.bots) {
           if (b.team === 'bio_zombie') zombies++;
           else if (b.team === 'red' && !b.isDead) humans++;
         }
+        const roleTag = (this.player && this.player.isBioZombie) ? '<b style="color:#4ade80;">☣️ 生化幽灵</b>' : '<b style="color:#60a5fa;">🔫 人类</b>';
         const phase = !this.bioStarted
           ? `<div style="font-size:13px;color:#fbbf24;font-weight:bold;">⏳ 母体觉醒: ${Math.max(0, Math.ceil(this.bioGraceTimer))}秒</div>`
           : `<div style="font-size:13px;color:#4ade80;font-weight:bold;">🌅 撤离倒计时: ${Math.max(0, Math.ceil(this.bioSurvivalTimer))}秒</div>`;
         teamsContainer.innerHTML = `
           ${phase}
           <div style="font-size:12px;color:#e2e8f0;line-height:1.6;margin-top:4px;">
-            🔫 人类幸存: <b style="color:#60a5fa;">${humans}</b> &nbsp; ☣️ 幽灵: <b style="color:#4ade80;">${zombies}</b>
+            阵营: ${roleTag}<br>
+            🔫 人类: <b style="color:#60a5fa;">${humans}</b> &nbsp; ☣️ 幽灵: <b style="color:#4ade80;">${zombies}</b>
           </div>
         `;
       }
@@ -3560,9 +3566,14 @@ class BedwarsGame {
             }
           } else {
             this.bioSurvivalTimer -= dt;
-            if (this.bioSurvivalTimer <= 0) {
-              this.bioSurvivalTimer = 0;
+            const aliveHumans = ((this.player && !this.player.isDead && !this.player.isBioZombie) ? 1 : 0)
+              + (this.bots || []).filter(b => b && !b.isDead && b.team === 'red').length;
+            if (aliveHumans === 0 && this.player && this.player.isBioZombie) {
               this.victory();
+            } else if (this.bioSurvivalTimer <= 0) {
+              this.bioSurvivalTimer = 0;
+              if (this.player && this.player.isBioZombie) this.defeat();
+              else this.victory();
             }
           }
         }

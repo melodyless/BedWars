@@ -1661,7 +1661,8 @@ class Bot {
     let closestDist = 999;
 
     // Check player (if player is not on my team)
-    if (player && !player.isDead && this.team !== 'red') {
+      const playerHostile = player && !player.isDead && ((player.isBioZombie && this.team !== 'bio_zombie') || (!player.isBioZombie && this.team !== 'red'));
+      if (playerHostile) {
       if (this.canDetectPlayer(player)) {
         const dPlayer = this.position.distanceTo(player.position);
         if (dPlayer < closestDist) {
@@ -1701,7 +1702,8 @@ class Bot {
         }
       }
     }
-    if (player && !player.isDead && this.team !== 'red') {
+      const playerHostile = player && !player.isDead && ((player.isBioZombie && this.team !== 'bio_zombie') || (!player.isBioZombie && this.team !== 'red'));
+      if (playerHostile) {
       if (this.canDetectPlayer(player)) {
         const dBed = player.position.distanceTo(baseBed);
         const dGen = player.position.distanceTo(baseGen);

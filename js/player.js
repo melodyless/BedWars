@@ -1951,16 +1951,20 @@ class Player {
       window.game.transferLootOnKill(this, killer);
     }
 
-    // Check if Survival War, Gun Battle, Gun Game, CTF, or The Bridge respawn
+    // Check if Survival War, Gun Battle, Gun Game, CTF, The Bridge, or Biohazard respawn
     const curMode = window.game ? window.game.currentMode : '';
     const isSurvivalRespawn = (curMode === 'survival_war' && !window.game.survivalDuelStarted);
-    const isGunRespawn = (curMode === 'gun_battle' || curMode === 'gun_game' || curMode === 'ctf' || curMode === 'the_bridge');
+    const isGunRespawn = (curMode === 'gun_battle' || curMode === 'gun_game' || curMode === 'ctf' || curMode === 'the_bridge' || curMode === 'biohazard');
     const isRushRespawn = (curMode === 'rush_bedwars' || curMode === 'rush_nobed_1v4v4v4');
+
+    if (curMode === 'biohazard' && !this.isBioZombie) {
+      this.becomeBioZombiePending = true;
+    }
 
     // Check if Red Bed is alive (or respawn-enabled mode)
     if (this.world.bedStatus.red || isSurvivalRespawn || isGunRespawn) {
       // Show respawn countdown
-      this.respawnTimer = (curMode === 'the_bridge') ? 1 : (curMode === 'gun_game' || isRushRespawn ? 2 : (isGunRespawn ? 3 : 5));
+      this.respawnTimer = (curMode === 'the_bridge') ? 1 : (curMode === 'gun_game' || curMode === 'biohazard' || isRushRespawn ? 2 : (isGunRespawn ? 3 : 5));
       const respawnEl = document.getElementById('respawn-overlay');
       const timerEl = document.getElementById('respawn-timer');
       if (respawnEl) respawnEl.style.display = 'flex';
@@ -2019,11 +2023,41 @@ class Player {
     this.updateHUD();
   }
 
+  transformToBioZombie() {
+    this.isBioZombie = true;
+    this.team = 'bio_zombie';
+    this.maxHealth = 180;
+    this.health = 180;
+    this.armorTier = 'none';
+    this.hotbar = [
+      { id: 'sword_diamond', name: '幽灵利爪', type: 'weapon', count: 1, damage: 9 },
+      { id: 'knockback_stick', name: '感染冲锋棒', type: 'weapon', count: 1, damage: 5, knockback: 14.5 },
+      null, null, null, null, null, null, null
+    ];
+    this.selectSlot(0);
+    this.position.set(0, 1.2, 0);
+    this.velocity.set(0, 0, 0);
+    this.updateHUD();
+    this.updateHeldItemVisual();
+    if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
+      window.soundManager.playExplosion();
+    }
+    if (window.game) {
+      window.game.showBigBanner('§2☣ 你已变为生化幽灵！', '去感染剩余人类赢得胜利！');
+      window.game.addChatMessage('§2[生化危机] §a你已转化为生化幽灵（180 HP）！追杀并感染所有人类即可获胜！');
+      window.game.updateScoreboard();
+    }
+  }
+
   respawn() {
     this.isDead = false;
     this.health = this.maxHealth;
     this.lastAttacker = null;
     this.lastAttackTime = 0;
+    if (this.becomeBioZombiePending && window.game && window.game.currentMode === 'biohazard') {
+      this.becomeBioZombiePending = false;
+      this.transformToBioZombie();
+    }
     if (this.spawnPoint) {
       this.position.copy(this.spawnPoint);
     } else {
