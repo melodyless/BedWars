@@ -1080,6 +1080,61 @@ class VoxelWorld {
     this.setBlock(0, 2, -27, 'GLOWSTONE', false);
   }
 
+  generateBiohazardMap() {
+    // Compact 32x32 enclosed arena with 4 elevated hold platforms & central cover
+    this.bedStatus = { red: false, blue: false, green: false, yellow: false };
+    const r = 16;
+    for (let x = -r; x <= r; x++) {
+      for (let z = -r; z <= r; z++) {
+        const isBorder = (Math.abs(x) === r || Math.abs(z) === r);
+        const floorMat = ((x + z) % 2 === 0) ? 'STONE_BRICK' : 'MOSSY_STONE_BRICK';
+        this.setBlock(x, 0, z, isBorder ? 'OBSIDIAN' : floorMat, false);
+        this.setBlock(x, -1, z, 'STONE', false);
+        if (isBorder) {
+          for (let y = 1; y <= 4; y++) {
+            this.setBlock(x, y, z, (y === 4 && (x + z) % 4 === 0) ? 'GLOWSTONE' : 'STONE_BRICK', false);
+          }
+        }
+      }
+    }
+
+    // Central crate / container cover
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oz = -1; oz <= 1; oz++) {
+        this.setBlock(ox, 1, oz, 'OAK_PLANKS', false);
+        if (ox === 0 && oz === 0) this.setBlock(ox, 2, oz, 'GLOWSTONE', false);
+      }
+    }
+    const crates = [
+      { x: -5, z: 0 }, { x: 5, z: 0 }, { x: 0, z: -5 }, { x: 0, z: 5 }
+    ];
+    for (const c of crates) {
+      this.setBlock(c.x, 1, c.z, 'OAK_PLANKS', false);
+      this.setBlock(c.x, 2, c.z, 'STONE_BRICK', false);
+    }
+
+    // 4 Corner elevated Survivor Hold Platforms (y = 3) with stairs
+    const corners = [
+      { sx: -1, sz: -1 }, { sx: 1, sz: -1 },
+      { sx: -1, sz: 1 }, { sx: 1, sz: 1 }
+    ];
+    for (const { sx, sz } of corners) {
+      const cx = sx * 10;
+      const cz = sz * 10;
+      for (let ox = -2; ox <= 2; ox++) {
+        for (let oz = -2; oz <= 2; oz++) {
+          this.setBlock(cx + ox, 3, cz + oz, (ox + oz) % 2 === 0 ? 'QUARTZ' : 'STONE_BRICK', false);
+        }
+      }
+      // Support pillar under platform center
+      this.setBlock(cx, 1, cz, 'STONE_BRICK', false);
+      this.setBlock(cx, 2, cz, 'GLOWSTONE', false);
+      // Simple walkable ramp facing center
+      this.setBlock(cx - sx * 3, 2, cz, 'OAK_PLANKS', false);
+      this.setBlock(cx - sx * 4, 1, cz, 'OAK_PLANKS', false);
+    }
+  }
+
   // Generate Multi-Theme Bedwars Floating Island World with Distinct Layouts
   generateWorld(mode = '2teams', mapType = 'boogie') {
     this.mode = mode;
@@ -1107,6 +1162,8 @@ class VoxelWorld {
       this.generateTheBridgeMap();
     } else if (mode === 'ctf' || mapType === 'ctf') {
       this.generateCtfMap();
+    } else if (mode === 'biohazard' || mapType === 'biohazard') {
+      this.generateBiohazardMap();
     } else if (mode.startsWith('skywars') || mapType === 'skywars') {
       this.generateSkyWarsMap(mode);
     } else if (mapType === 'castle') {

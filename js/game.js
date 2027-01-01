@@ -265,6 +265,8 @@ class BedwarsGame {
       modeName = '🛡️ 无尽尸潮守床 (PvE)';
     } else if (this.selectedMode === 'fireball_fight') {
       modeName = '🔥 火焰弹大战 8人';
+    } else if (this.selectedMode === 'biohazard') {
+      modeName = '☣️ 生化模式 12人';
     } else if (this.selectedMode === 'skywars_1v1') {
       modeName = '🏝️ 空岛战争 1v1';
     } else if (this.selectedMode === 'skywars_4p') {
@@ -432,6 +434,8 @@ class BedwarsGame {
       this.currentMap = 'ctf';
     } else if (mode === 'fireball_fight') {
       this.currentMap = 'mace_aerial';
+    } else if (mode === 'biohazard') {
+      this.currentMap = 'biohazard';
     } else if (mode === 'survival_war') {
       this.currentMap = 'survival';
     } else if (mode === 'school_br') {
@@ -534,6 +538,7 @@ class BedwarsGame {
     const isCtf = (mode === 'ctf');
     const isBedDefense = (mode === 'bed_defense');
     const isFireballFight = (mode === 'fireball_fight');
+    const isBiohazard = (mode === 'biohazard');
     const isSkyWars = (mode && mode.startsWith('skywars'));
     const isSchoolBR = (mode === 'school_br');
     const isSurvivalWar = (mode === 'survival_war');
@@ -561,6 +566,9 @@ class BedwarsGame {
     this.bdWave = 0;
     this.bdIntermission = 0;
     this.bdWaveActive = false;
+    this.bioStarted = false;
+    this.bioGraceTimer = 8;
+    this.bioSurvivalTimer = 120;
     this.vanishingBlocks = [];
     this.vanishingSet = new Set();
     this.tntRunTickTimer = 0;
@@ -573,7 +581,7 @@ class BedwarsGame {
       { x: 0, y: 11.0, z: -70 }
     ];
     if (this.player) {
-      this.player.maxHealth = isGunBattle ? 40 : 20;
+      this.player.maxHealth = (isGunBattle || isBiohazard) ? 40 : 20;
       this.player.health = this.player.maxHealth;
     }
 
@@ -587,7 +595,7 @@ class BedwarsGame {
 
     this.generatorManager = new GeneratorManager(this.scene);
     this.generators = this.generatorManager; // Alias
-    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isTheBridge && !isGunGame && !isCtf && !isFireballFight && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isTheBridge && !isGunGame && !isCtf && !isFireballFight && !isBiohazard && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.generatorManager.initSpawners(bedwarsLayoutMode, mapType);
     }
 
@@ -596,7 +604,7 @@ class BedwarsGame {
     } else {
       this.shopManager.player = this.player;
     }
-    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isTheBridge && !isGunGame && !isCtf && !isFireballFight && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
+    if (!isPvp && !isKnockbackBrawl && !isTntRun && !isMaceAerial && !isParkour && !isTheBridge && !isGunGame && !isCtf && !isFireballFight && !isBiohazard && !isSkyWars && !isSchoolBR && !isSurvivalWar && !isGunBattle) {
       this.shopManager.initVillagerNPCs(bedwarsLayoutMode);
       if (this.world) {
         this.world.setBlock(6, 1, 56, 'ENDER_CHEST', false, 'red');
@@ -613,7 +621,7 @@ class BedwarsGame {
 
     const resDisplay = document.getElementById('resources-display');
     if (resDisplay) {
-      resDisplay.style.display = (isPvp || isKnockbackBrawl || isTntRun || isMaceAerial || isParkour || isTheBridge || isGunGame || isCtf || isFireballFight || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
+      resDisplay.style.display = (isPvp || isKnockbackBrawl || isTntRun || isMaceAerial || isParkour || isTheBridge || isGunGame || isCtf || isFireballFight || isBiohazard || isSkyWars || isSchoolBR || isSurvivalWar || isGunBattle) ? 'none' : 'flex';
     }
     const xpWrap = document.getElementById('res-xp-wrap');
     if (xpWrap) {
@@ -625,7 +633,47 @@ class BedwarsGame {
     }
 
     // 5. Spawn Bots & Configure Equipment based on Mode
-    if (isBedDefense) {
+    if (isBiohazard) {
+      this.teams = ['red', 'bio_zombie'];
+      const bioSpawns = [
+        [10, 4.0, 10], [-10, 4.0, 10], [10, 4.0, -10], [-10, 4.0, -10],
+        [0, 1.0, 12], [0, 1.0, -12], [12, 1.0, 0], [-12, 1.0, 0],
+        [6, 1.0, 6], [-6, 1.0, 6], [6, 1.0, -6], [-6, 1.0, -6]
+      ];
+      this.player.position.set(...bioSpawns[0]);
+      this.player.spawnPoint = new THREE.Vector3(...bioSpawns[0]);
+      this.player.yaw = 0;
+      this.player.pitch = 0;
+      this.player.armorTier = 'iron';
+      this.player.hotbar = [
+        { id: 'gun_rifle', gunId: 'gun_rifle', name: '突击步枪', type: 'gun', count: 1 },
+        { id: 'gun_shotgun', gunId: 'gun_shotgun', name: '霰弹枪', type: 'gun', count: 1 },
+        { id: 'gun_smg', gunId: 'gun_smg', name: '冲锋枪', type: 'gun', count: 1 },
+        { id: 'gun_sniper', gunId: 'gun_sniper', name: '狙击枪', type: 'gun', count: 1 },
+        { id: 'knockback_stick', name: '击退棒', type: 'weapon', count: 1, damage: 3, knockback: 14.5 },
+        { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
+        null, null, null
+      ];
+      this.player.updateHUD();
+      this.player.updateHeldItemVisual();
+
+      const bioGunPool = ['gun_rifle', 'gun_shotgun', 'gun_smg'];
+      const bioNames = ['佣兵·阿飞', '猎手·小雪', '突击·老周', '防暴·阿强', '狙击·林夕', '队长·凯文', '医务·小可', '侦察·阿豪', '爆破·大卫', '护卫·苏菲', '游骑·小宇'];
+      for (let i = 0; i < 11; i++) {
+        const sp = bioSpawns[i + 1];
+        this.bots.push(new Bot(this.scene, this.world, {
+          id: `bio_${i + 1}`,
+          name: bioNames[i],
+          team: 'red',
+          difficulty,
+          spawnPos: { x: sp[0], y: sp[1], z: sp[2] },
+          initialState: 'COMBAT',
+          initialWeapon: 'iron',
+          initialArmor: 'iron',
+          gunId: bioGunPool[i % bioGunPool.length]
+        }));
+      }
+    } else if (isBedDefense) {
       this.teams = ['red', 'blue'];
       this.world.bedStatus.blue = false;
       this.player.position.set(0, 1.0, 56);
@@ -1269,6 +1317,7 @@ class BedwarsGame {
       else if (isCtf) sbTitleEl.innerText = 'CAPTURE FLAG';
       else if (isBedDefense) sbTitleEl.innerText = 'BED DEFENSE';
       else if (isFireballFight) sbTitleEl.innerText = 'FIREBALL FIGHT';
+      else if (isBiohazard) sbTitleEl.innerText = 'BIOHAZARD';
       else if (isSurvivalWar) sbTitleEl.innerText = 'SURVIVAL WAR';
       else if (isSchoolBR) sbTitleEl.innerText = 'BATTLE ROYALE';
       else if (isPvp) sbTitleEl.innerText = '1V1 DUEL';
@@ -1296,6 +1345,8 @@ class BedwarsGame {
         modeTitleEl.innerText = '🛡️ 无尽尸潮守床 · PvE 波次防守';
       } else if (isFireballFight) {
         modeTitleEl.innerText = '🔥 火焰弹大战 · 8人高空轰炸';
+      } else if (isBiohazard) {
+        modeTitleEl.innerText = '☣️ 生化模式 · 紧凑图枪战守点';
       } else if (isSurvivalWar) {
         modeTitleEl.innerText = '🌲 生存战争 · 16人4队决战';
       } else if (isSchoolBR) {
@@ -1703,6 +1754,31 @@ class BedwarsGame {
     }
   }
 
+  startBiohazardOutbreak() {
+    if (this.bioStarted) return;
+    this.bioStarted = true;
+    const pPos = this.player ? this.player.position : new THREE.Vector3(0, 1, 0);
+    const sorted = [...this.bots].sort((a, b) => b.position.distanceTo(pPos) - a.position.distanceTo(pPos));
+    const mothers = sorted.slice(0, 2);
+    for (const m of mothers) {
+      m.team = 'bio_zombie';
+      m.isTeammate = false;
+      m.gunId = null;
+      m.maxHealth = 70;
+      m.health = 70;
+      m.weaponTier = 'diamond';
+      m.state = 'COMBAT';
+      if (typeof m.updateEquipmentVisuals === 'function') m.updateEquipmentVisuals();
+      if (typeof m.updateNametag === 'function') m.updateNametag(true);
+    }
+    if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
+      window.soundManager.playExplosion();
+    }
+    this.showBigBanner('§2☣ 生化母体觉醒！', '2名母体生化幽灵已出现！用枪械守住120秒！');
+    this.addChatMessage(`§2[生化危机] 母体 §a${mothers.map(m => m.name).join('、')} §2已觉醒！快上四角高台守点！`);
+    this.updateScoreboard();
+  }
+
   spawnBedDefenseWave(waveNum) {
     this.bdWave = waveNum;
     this.bdWaveActive = true;
@@ -1863,6 +1939,9 @@ class BedwarsGame {
     this.bdWave = 0;
     this.bdIntermission = 0;
     this.bdWaveActive = false;
+    this.bioStarted = false;
+    this.bioGraceTimer = 8;
+    this.bioSurvivalTimer = 120;
       this.addChatMessage('§e[夺旗战] §c红队旗帜已掉落并送回红队基地！');
     }
 
@@ -1906,6 +1985,9 @@ class BedwarsGame {
     this.bdWave = 0;
     this.bdIntermission = 0;
     this.bdWaveActive = false;
+    this.bioStarted = false;
+    this.bioGraceTimer = 8;
+    this.bioSurvivalTimer = 120;
       this.showBigBanner('§9★ 蓝队成功夺旗！ ★', `比分 ${this.ctfRedScore} : ${this.ctfBlueScore}（先夺3旗胜）`);
       this.updateScoreboard();
       if (this.ctfBlueScore >= 3) { this.defeat(); return; }
@@ -2475,7 +2557,7 @@ class BedwarsGame {
   }
 
   checkMatchOutcome() {
-    if (this.currentMode === 'gun_battle' || this.currentMode === 'parkour' || this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf' || this.currentMode === 'bed_defense') return;
+    if (this.currentMode === 'gun_battle' || this.currentMode === 'parkour' || this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf' || this.currentMode === 'bed_defense' || this.currentMode === 'biohazard') return;
 
     if (this.currentMode === 'survival_war') {
       if (!this.survivalDuelStarted) return;
@@ -2565,6 +2647,26 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'biohazard') {
+      this.showBigBanner('§a★ 撤离成功 · 人类胜利！ ★', '你用枪械成功守住了 120 秒生化危机！');
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§a★ 生化模式 · 人类胜利！ ★';
+          stats.innerHTML = `
+            🏆 获胜阵营: 人类幸存者<br>
+            🔫 击杀幽灵: ${this.kills}<br>
+            ⏱️ 存活时间: 120 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2000);
+      return;
     }
 
     if (this.currentMode === 'the_bridge' || this.currentMode === 'gun_game' || this.currentMode === 'ctf') {
@@ -2758,6 +2860,25 @@ class BedwarsGame {
         finalKills: this.finalKills || 0,
         bedsBroken: this.bedsBroken || 0
       });
+    }
+
+    if (this.currentMode === 'biohazard') {
+      this.showBigBanner('§2☣ 你已被感染！', `坚持了 ${Math.floor(this.matchTime)} 秒`);
+      setTimeout(() => {
+        if (document.exitPointerLock) document.exitPointerLock();
+        const modal = document.getElementById('gameover-modal');
+        const title = document.getElementById('modal-title');
+        const stats = document.getElementById('modal-stats');
+        if (modal && title && stats) {
+          title.innerHTML = '§2☣ 生化感染沦陷';
+          stats.innerHTML = `
+            🔫 击杀幽灵: ${this.kills}<br>
+            ⏱️ 坚持时间: ${Math.floor(this.matchTime)} 秒
+          `;
+          modal.style.display = 'block';
+        }
+      }, 2000);
+      return;
     }
 
     if (this.currentMode === 'bed_defense') {
@@ -3018,6 +3139,32 @@ class BedwarsGame {
     const finalKillsEl = document.getElementById('sb-final-kills');
     const bedsEl = document.getElementById('sb-beds');
     const teamsContainer = document.getElementById('sb-teams-container');
+
+    if (this.currentMode === 'biohazard') {
+      if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
+      if (emeTimerEl && emeTimerEl.parentElement) emeTimerEl.parentElement.style.display = 'none';
+      if (killsEl) killsEl.innerText = this.kills;
+      if (finalKillsEl && finalKillsEl.parentElement) finalKillsEl.parentElement.style.display = 'none';
+      if (bedsEl && bedsEl.parentElement) bedsEl.parentElement.style.display = 'none';
+      if (teamsContainer) {
+        let humans = (this.player && !this.player.isDead) ? 1 : 0;
+        let zombies = 0;
+        for (const b of this.bots) {
+          if (b.team === 'bio_zombie') zombies++;
+          else if (b.team === 'red' && !b.isDead) humans++;
+        }
+        const phase = !this.bioStarted
+          ? `<div style="font-size:13px;color:#fbbf24;font-weight:bold;">⏳ 母体觉醒: ${Math.max(0, Math.ceil(this.bioGraceTimer))}秒</div>`
+          : `<div style="font-size:13px;color:#4ade80;font-weight:bold;">🌅 撤离倒计时: ${Math.max(0, Math.ceil(this.bioSurvivalTimer))}秒</div>`;
+        teamsContainer.innerHTML = `
+          ${phase}
+          <div style="font-size:12px;color:#e2e8f0;line-height:1.6;margin-top:4px;">
+            🔫 人类幸存: <b style="color:#60a5fa;">${humans}</b> &nbsp; ☣️ 幽灵: <b style="color:#4ade80;">${zombies}</b>
+          </div>
+        `;
+      }
+      return;
+    }
 
     if (this.currentMode === 'bed_defense' || this.currentMode === 'fireball_fight') {
       if (diaTimerEl && diaTimerEl.parentElement) diaTimerEl.parentElement.style.display = 'none';
@@ -3398,6 +3545,26 @@ class BedwarsGame {
         if (this.currentMode === '2teams' || this.currentMode === '4teams' || this.currentMode === 'nobed_1v4v4v4' || this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4' || this.currentMode === 'lucky_bedwars' || this.isXpMode()) {
           const isRush = (this.currentMode === 'rush_bedwars' || this.currentMode === 'rush_nobed_1v4v4v4');
           this.updateBedwarsPhases(isRush ? dt * 2 : dt);
+        }
+
+        if (this.currentMode === 'biohazard') {
+          if (!this.bioStarted) {
+            const prevSec = Math.ceil(this.bioGraceTimer);
+            this.bioGraceTimer -= dt;
+            const curSec = Math.ceil(this.bioGraceTimer);
+            if (curSec !== prevSec && curSec <= 5 && curSec >= 1) {
+              this.addChatMessage(`§e[生化模式] 距离母体幽灵觉醒还有 §c${curSec} §e秒！`);
+            }
+            if (this.bioGraceTimer <= 0) {
+              this.startBiohazardOutbreak();
+            }
+          } else {
+            this.bioSurvivalTimer -= dt;
+            if (this.bioSurvivalTimer <= 0) {
+              this.bioSurvivalTimer = 0;
+              this.victory();
+            }
+          }
         }
 
         if (this.currentMode === 'bed_defense') {

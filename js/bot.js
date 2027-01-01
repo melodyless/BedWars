@@ -24,6 +24,18 @@ class Bot {
         wool: 'RED_WOOL',
         bedType: 'BED_RED'
       },
+      bio_zombie: {
+        name: '生化幽灵',
+        colorStr: '#16a34a',
+        colorHex: 0x16a34a,
+        prefix: '§2',
+        spawn: new THREE.Vector3(0, 1.0, 0),
+        gen: new THREE.Vector3(0, 1.0, 0),
+        shop: new THREE.Vector3(0, 1.0, 0),
+        bed: new THREE.Vector3(0, 1.0, 0),
+        wool: 'GREEN_WOOL',
+        bedType: 'BED_GREEN'
+      },
       blue: {
         name: '蓝队',
         colorStr: '#1e56a0',
@@ -1290,6 +1302,36 @@ class Bot {
     // In School Battle Royale, no beds, instant permanent elimination
     if (window.game && window.game.currentMode === 'school_br') {
       window.game.onFinalKill(this.team, this, killer);
+      return;
+    }
+
+    // In Biohazard mode: Humans killed after outbreak turn into Bio Zombies; Zombies respawn in 3.5s
+    if (window.game && window.game.currentMode === 'biohazard') {
+      if (killer && killer.includes('玩家')) {
+        window.game.kills = (window.game.kills || 0) + 1;
+      }
+      const wasHuman = (this.team === 'red');
+      if (wasHuman && window.game.bioStarted) {
+        this.team = 'bio_zombie';
+        this.isTeammate = false;
+        this.gunId = null;
+        this.maxHealth = 48;
+        this.weaponTier = 'iron';
+        window.game.addChatMessage(`§2[生化危机] §f${this.name} §2已被感染为生化幽灵！`);
+      }
+      const delay = wasHuman ? 2500 : 3500;
+      setTimeout(() => {
+        if (window.game && window.game.isGameRunning) {
+          this.respawn();
+          this.state = 'COMBAT';
+          if (this.team === 'bio_zombie') {
+            this.gunId = null;
+            this.updateEquipmentVisuals();
+            if (typeof this.updateNametag === 'function') this.updateNametag(true);
+          }
+          window.game.updateScoreboard();
+        }
+      }, delay);
       return;
     }
 
@@ -3454,7 +3496,8 @@ class Bot {
     const isPVP = (window.game && window.game.currentMode === 'pvp_1v1');
     const isTntRun = (window.game && window.game.currentMode === 'tnt_run');
     const isTheBridge = (window.game && window.game.currentMode === 'the_bridge');
-    if (isSchoolBR || isPVP || isTntRun || isTheBridge) return true; // Full arena maps or narrow bridge rushing
+    const isBiohazard = (window.game && window.game.currentMode === 'biohazard');
+    if (isSchoolBR || isPVP || isTntRun || isTheBridge || isBiohazard) return true;
 
     const footBx = Math.floor(posX + 0.5);
     const footBz = Math.floor(posZ + 0.5);
