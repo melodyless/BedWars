@@ -206,7 +206,7 @@
         const isBio = !!(window.game && window.game.currentMode === 'biohazard');
         const targetIsZombie = (hitEntity.team === 'bio_zombie' || hitEntity.isBioZombie);
         const kbMult = (isBio && targetIsZombie)
-          ? ((gun.id === 'gun_sniper') ? 2.8 : (gun.id === 'gun_shotgun') ? 2.6 : 1.8)
+          ? ((gun.id === 'gun_sniper') ? 1.2 : (gun.id === 'gun_shotgun') ? 1.1 : 0.7)
           : 0.35;
         const kb = dir.clone().setY(0.12).normalize().multiplyScalar(kbMult);
         let dmg = gun.damage;
