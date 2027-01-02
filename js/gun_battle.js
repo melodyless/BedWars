@@ -220,6 +220,9 @@
           }
           hitEntity.bioSlowTimer = 0.55;
         }
+        if (isPlayer && shooter && shooter.classDamageMult && shooter.classDamageMult > 1) {
+          dmg = Math.round(dmg * shooter.classDamageMult);
+        }
         if (hitIsPlayer) {
           hitEntity.takeDamage(dmg, kb, true, shooter);
         } else {

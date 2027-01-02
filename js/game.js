@@ -22,6 +22,12 @@ class BedwarsGame {
     this.selectedMode = '2teams';
     this.selectedTeamSize = 1;
     this.selectedDifficulty = 'hard';
+    try {
+      this.selectedClass = localStorage.getItem('bedwars_class') || 'warrior';
+    } catch (e) {
+      this.selectedClass = 'warrior';
+    }
+    this.medicHealCooldown = 0;
     this.selectedMap = 'boogie';
     this.currentMap = 'boogie';
     this.teams = ['red', 'blue'];
@@ -233,6 +239,62 @@ class BedwarsGame {
     this.updateStartButtonSummary();
   }
 
+  applyPlayerClass(player) {
+    if (!player) return;
+    const cls = this.selectedClass || 'warrior';
+    player.playerClass = cls;
+    player.classDamageMult = (cls === 'warrior') ? 1.3 : 1.0;
+    if (player._baseWalkSpeed === undefined) player._baseWalkSpeed = player.walkSpeed || 4.8;
+    if (player._baseSprintSpeed === undefined) player._baseSprintSpeed = player.sprintSpeed || 6.4;
+    player.walkSpeed = player._baseWalkSpeed * ((cls === 'scout') ? 1.25 : 1.0);
+    player.sprintSpeed = player._baseSprintSpeed * ((cls === 'scout') ? 1.25 : 1.0);
+    if (cls === 'tank') {
+      player.maxHealth += 10;
+      player.health = player.maxHealth;
+    }
+    if (typeof player.updateHUD === 'function') player.updateHUD();
+  }
+
+  triggerMedicHeal() {
+    if (!this.isGameRunning || !this.player || this.player.isDead) return;
+    if (this.selectedClass !== 'medic') {
+      this.addChatMessage('§e[职业] 只有选择【医疗兵】职业才能按 H 键救人/群体回血！');
+      return;
+    }
+    const now = performance.now();
+    if (this.medicHealCooldown && now < this.medicHealCooldown) {
+      const rem = ((this.medicHealCooldown - now) / 1000).toFixed(1);
+      this.addChatMessage(`§e[医疗兵] 技能冷却中，剩余 ${rem} 秒`);
+      return;
+    }
+    this.medicHealCooldown = now + 8000;
+    this.player.health = Math.min(this.player.maxHealth, this.player.health + 10);
+    this.player.updateHUD();
+    let healedCount = 0;
+    let revivedName = null;
+    for (const b of (this.bots || [])) {
+      if (!b || b.team !== 'red' || b.permanentlyDead) continue;
+      const dist = b.position.distanceTo(this.player.position);
+      if (b.isDead && !revivedName && dist <= 14.0) {
+        b.respawn();
+        b.position.set(this.player.position.x + (Math.random() - 0.5) * 1.5, this.player.position.y, this.player.position.z + (Math.random() - 0.5) * 1.5);
+        revivedName = b.name;
+      } else if (!b.isDead && dist <= 12.0) {
+        b.health = Math.min(b.maxHealth, b.health + 12);
+        healedCount++;
+      }
+    }
+    if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+      window.soundManager.playDing(1180);
+      setTimeout(() => window.soundManager.playDing(1420), 110);
+    }
+    if (revivedName) {
+      this.addChatMessage(`§a[医疗兵] 成功拉起倒地队友 §f${revivedName}§a，并为周围 ${healedCount} 名队友回复生命！`);
+    } else {
+      this.addChatMessage(`§a[医疗兵] 释放治疗光环！自身+10 HP，周围 ${healedCount} 名队友+12 HP！`);
+    }
+  }
+
   updateStartButtonSummary() {
     const startBtn = document.getElementById('start-btn');
     if (!startBtn) return;
@@ -300,7 +362,9 @@ class BedwarsGame {
       'nightmare': '职业噩梦人机'
     };
     const diffName = diffMap[this.selectedDifficulty] || '高手身法人机';
-    startBtn.innerHTML = `⚡ 开始战斗 [${modeName} · ${diffName}] ⚡<div style="font-size: 13px; font-weight: normal; opacity: 0.9; margin-top: 2px;">(点击开始 / 触屏点按 / 按回车键进入游戏)</div>`;
+    const classMap = { warrior: '⚔️战士', tank: '🛡️肉盾', scout: '⚡侦察', medic: '💚医疗兵' };
+    const className = classMap[this.selectedClass] || '⚔️战士';
+    startBtn.innerHTML = `⚡ 开始战斗 [${modeName} · ${className} · ${diffName}] ⚡<div style="font-size: 13px; font-weight: normal; opacity: 0.9; margin-top: 2px;">(点击开始 / 触屏点按 / 按回车键进入游戏)</div>`;
   }
 
   openEnderChest() {
@@ -589,6 +653,7 @@ class BedwarsGame {
       this.player.isBioHero = false;
       this.player.becomeBioZombiePending = false;
       this.player.team = 'red';
+      this.applyPlayerClass(this.player);
     }
 
     this.survivalDuelStarted = false;
@@ -1503,10 +1568,10 @@ class BedwarsGame {
     });
 
     // Difficulty Selection Buttons with immediate sound & live scene preview
-    document.querySelectorAll('.diff-btn').forEach(btn => {
+    document.querySelectorAll('.diff-btn:not(.class-btn)').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.diff-btn:not(.class-btn)').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         this.selectedDifficulty = btn.dataset.diff;
         if (window.soundManager && typeof window.soundManager.playDing === 'function') {
@@ -1517,6 +1582,32 @@ class BedwarsGame {
           this.setupMode(this.selectedMode, this.selectedTeamSize, this.selectedDifficulty, this.selectedMap);
         }
       });
+    });
+
+    // Class Selection Buttons (Warrior / Tank / Scout / Medic)
+    document.querySelectorAll('.class-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.class === this.selectedClass);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.class-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.selectedClass = btn.dataset.class;
+        try { localStorage.setItem('bedwars_class', this.selectedClass); } catch (err) {}
+        if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+          window.soundManager.playDing(760);
+        }
+        this.updateStartButtonSummary();
+        if (!this.isGameRunning) {
+          this.setupMode(this.selectedMode, this.selectedTeamSize, this.selectedDifficulty, this.selectedMap);
+        }
+      });
+    });
+
+    // Medic Active Skill (H Key)
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyH' && this.isGameRunning && !(e.target && e.target.matches && e.target.matches('input,textarea'))) {
+        this.triggerMedicHeal();
+      }
     });
 
     // Control Mode Selection (Touch vs PC Keyboard/Mouse)

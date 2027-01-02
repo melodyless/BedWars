@@ -815,6 +815,9 @@ class Player {
       if (window.game && window.game.currentMode === 'biohazard') {
         if (this.isBioZombie) dmg = closestBot.isBioHero ? 34 : 999;
         else if (this.isBioHero) dmg = 90;
+        else dmg = Math.round(dmg * (this.classDamageMult || 1.0));
+      } else {
+        dmg = Math.round(dmg * (this.classDamageMult || 1.0));
       }
       this.lastAttackTime = performance.now();
       const isKbStick = (held && held.id === 'knockback_stick');
