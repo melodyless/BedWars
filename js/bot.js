@@ -3464,7 +3464,7 @@ class Bot {
           const gunCfg = window.GUN_MAP[this.gunId] || window.GUN_MAP.gun_rifle;
           const isBio = (window.game && window.game.currentMode === 'biohazard');
           this.gunCooldown = gunCfg.isZombieGun
-            ? 5.0
+            ? 1.0
             : (isBio ? Math.max(0.32, gunCfg.fireRate * 1.6) : Math.max(0.22, gunCfg.fireRate * 1.35));
           const origin = new THREE.Vector3(this.position.x, this.position.y + 1.45, this.position.z);
           const aimTarget = new THREE.Vector3(targetPos.x, targetPos.y + 1.15, targetPos.z);

@@ -2052,7 +2052,7 @@ class Player {
     this.hotbar = [
       { id: 'sword_diamond', name: '幽灵利爪', type: 'weapon', count: 1, damage: 9 },
       { id: 'knockback_stick', name: '感染冲锋棒', type: 'weapon', count: 1, damage: 5, knockback: 14.5 },
-      { id: 'gun_bio_spit', gunId: 'gun_bio_spit', name: '腐蚀毒液枪 (CD 5s)', type: 'gun', count: 1 },
+      { id: 'gun_bio_spit', gunId: 'gun_bio_spit', name: '腐蚀毒液枪 (CD 1s)', type: 'gun', count: 1 },
       null, null, null, null, null, null
     ];
     this.selectSlot(0);

@@ -41,9 +41,9 @@
     },
     {
       id: 'gun_bio_spit', name: '☣ 腐蚀毒液枪', short: '毒液枪',
-      damage: 25, fireRate: 5.0, pellets: 1, spread: 0.015, range: 55, speedMult: 1.0, scopeFov: 56,
+      damage: 25, fireRate: 1.0, pellets: 1, spread: 0.015, range: 55, speedMult: 1.0, scopeFov: 56,
       color: 0x22c55e, tracerColor: 0x4ade80, isZombieGun: true,
-      desc: '生化幽灵专属 (5秒CD)：远程喷射毒液重创人类'
+      desc: '生化幽灵专属 (1秒CD)：远程喷射毒液重创人类'
     }
   ];
 
