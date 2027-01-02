@@ -38,6 +38,12 @@
       damage: 0, fireRate: 0.9, pellets: 1, spread: 0.004, range: 65, speedMult: 1.02, scopeFov: 58,
       color: 0x4ade80, tracerColor: 0x86efac, isHealGun: true,
       desc: '医疗兵专属：命中生化幽灵可将其净化救回人类，命中队友回复+15 HP'
+    },
+    {
+      id: 'gun_bio_spit', name: '☣ 腐蚀毒液枪', short: '毒液枪',
+      damage: 25, fireRate: 5.0, pellets: 1, spread: 0.015, range: 55, speedMult: 1.0, scopeFov: 56,
+      color: 0x22c55e, tracerColor: 0x4ade80, isZombieGun: true,
+      desc: '生化幽灵专属 (5秒CD)：远程喷射毒液重创人类'
     }
   ];
 
@@ -91,6 +97,16 @@
       const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.09), metal);
       grip.position.set(0, -0.14, 0.14);
       g.add(body, barrel, tank, grip);
+    } else if (gunId === 'gun_bio_spit') {
+      const bioDark = new THREE.MeshLambertMaterial({ color: 0x14532d });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.56), bioDark);
+      const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.28), accent);
+      nozzle.position.set(0, 0.02, -0.38);
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.18), accent);
+      pod.position.set(0, 0.12, -0.02);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.09), dark);
+      grip.position.set(0, -0.14, 0.14);
+      g.add(body, nozzle, pod, grip);
     } else {
       // AK-47 Rifle
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.13, 0.58), metal);
@@ -151,7 +167,7 @@
       }
     }
 
-    const shooterTeam = isPlayer ? 'red' : shooter.team;
+    const shooterTeam = isPlayer ? ((shooter && shooter.isBioZombie) ? 'bio_zombie' : 'red') : shooter.team;
     const shooterName = isPlayer ? '玩家' : shooter.name;
     const bots = (window.game && window.game.bots) || [];
     const player = window.game && window.game.player;
@@ -270,7 +286,9 @@
           : 0.35;
         const kb = dir.clone().setY(0.12).normalize().multiplyScalar(kbMult);
         let dmg = gun.damage;
-        if (isBio && targetIsZombie) {
+        if (isBio && gun.isZombieGun && !targetIsZombie && hitEntity.isBioHero) {
+          dmg = 34;
+        } else if (isBio && targetIsZombie) {
           const bonus = (window.game && window.game.bioDamageBonus) ? window.game.bioDamageBonus : 1.0;
           const heroRangedMult = (shooter && shooter.isBioHero) ? 1.35 : 1.0;
           dmg = Math.max(4, Math.round(gun.damage * bonus * heroRangedMult));
@@ -510,6 +528,7 @@
       const grid = document.getElementById('gun-cards-grid');
       grid.innerHTML = '';
       for (const g of GUN_CATALOG) {
+        if (g.isZombieGun) continue;
         if (g.isHealGun && !(window.game && window.game.currentMode === 'biohazard' && window.game.selectedClass === 'medic')) continue;
         const card = document.createElement('div');
         card.style.cssText = 'background:#0f172a;border:2px solid #334155;border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;';

@@ -1866,7 +1866,8 @@ class BedwarsGame {
     for (const m of mothers) {
       m.team = 'bio_zombie';
       m.isTeammate = false;
-      m.gunId = null;
+      m.gunId = 'gun_bio_spit';
+      m.gunCooldown = 1.5;
       m.maxHealth = 220;
       m.health = 220;
       m.weaponTier = 'diamond';

@@ -1329,7 +1329,8 @@ class Bot {
       if (wasHuman && window.game.bioStarted) {
         this.team = 'bio_zombie';
         this.isTeammate = false;
-        this.gunId = null;
+        this.gunId = 'gun_bio_spit';
+        this.gunCooldown = 1.5;
         this.maxHealth = 140;
         this.weaponTier = 'iron';
         window.game.addChatMessage(`§2[生化危机] §f${this.name} §2已被感染为生化幽灵！`);
@@ -1340,7 +1341,8 @@ class Bot {
           this.respawn();
           this.state = 'COMBAT';
           if (this.team === 'bio_zombie') {
-            this.gunId = null;
+            this.gunId = 'gun_bio_spit';
+            this.gunCooldown = 1.5;
             this.bioInvulnUntil = performance.now() + 3000;
             this.updateEquipmentVisuals();
             if (typeof this.updateNametag === 'function') this.updateNametag(true);
@@ -3461,7 +3463,9 @@ class Bot {
         if (this.gunId && curDist < 45.0 && this.hasLineOfSight(targetPos) && this.gunCooldown <= 0 && window.fireGun && window.GUN_MAP) {
           const gunCfg = window.GUN_MAP[this.gunId] || window.GUN_MAP.gun_rifle;
           const isBio = (window.game && window.game.currentMode === 'biohazard');
-          this.gunCooldown = isBio ? Math.max(0.32, gunCfg.fireRate * 1.6) : Math.max(0.22, gunCfg.fireRate * 1.35);
+          this.gunCooldown = gunCfg.isZombieGun
+            ? 5.0
+            : (isBio ? Math.max(0.32, gunCfg.fireRate * 1.6) : Math.max(0.22, gunCfg.fireRate * 1.35));
           const origin = new THREE.Vector3(this.position.x, this.position.y + 1.45, this.position.z);
           const aimTarget = new THREE.Vector3(targetPos.x, targetPos.y + 1.15, targetPos.z);
           const dir = aimTarget.sub(origin).normalize();

@@ -723,6 +723,9 @@ class Player {
       if (!this._lastGunFireTime || now - this._lastGunFireTime >= gunCfg.fireRate) {
         this._lastGunFireTime = now;
         window.fireGun(this, origin, dir, gunCfg.id, true);
+      } else if (gunCfg.isZombieGun && window.game) {
+        const rem = (gunCfg.fireRate - (now - this._lastGunFireTime)).toFixed(1);
+        window.game.addChatMessage(`§2[腐蚀毒液枪] 冷却中，剩余 ${rem} 秒`);
       }
       return;
     }
@@ -2049,7 +2052,8 @@ class Player {
     this.hotbar = [
       { id: 'sword_diamond', name: '幽灵利爪', type: 'weapon', count: 1, damage: 9 },
       { id: 'knockback_stick', name: '感染冲锋棒', type: 'weapon', count: 1, damage: 5, knockback: 14.5 },
-      null, null, null, null, null, null, null
+      { id: 'gun_bio_spit', gunId: 'gun_bio_spit', name: '腐蚀毒液枪 (CD 5s)', type: 'gun', count: 1 },
+      null, null, null, null, null, null
     ];
     this.selectSlot(0);
     this.position.set(0, 1.2, 0);
