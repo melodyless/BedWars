@@ -212,7 +212,8 @@
         let dmg = gun.damage;
         if (isBio && targetIsZombie) {
           const bonus = (window.game && window.game.bioDamageBonus) ? window.game.bioDamageBonus : 1.0;
-          dmg = (shooter && shooter.isBioHero) ? 90 : Math.max(4, Math.round(gun.damage * bonus));
+          const heroRangedMult = (shooter && shooter.isBioHero) ? 1.35 : 1.0;
+          dmg = Math.max(4, Math.round(gun.damage * bonus * heroRangedMult));
           if (hitEntity.velocity) {
             hitEntity.velocity.x *= 0.45;
             hitEntity.velocity.z *= 0.45;
