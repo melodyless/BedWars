@@ -32,6 +32,12 @@
       damage: 22, fireRate: 1.35, pellets: 1, spread: 0.006, range: 95, speedMult: 0.90, explosiveRadius: 4.2, scopeFov: 50,
       color: 0xa855f7, tracerColor: 0xe879f9,
       desc: '范围爆炸伤害22+击退 · 右键光学瞄准'
+    },
+    {
+      id: 'gun_heal', name: '💚 治疗枪', short: '治疗枪',
+      damage: 0, fireRate: 0.9, pellets: 1, spread: 0.004, range: 65, speedMult: 1.02, scopeFov: 58,
+      color: 0x4ade80, tracerColor: 0x86efac, isHealGun: true,
+      desc: '医疗兵专属：命中生化幽灵可将其净化救回人类，命中队友回复+15 HP'
     }
   ];
 
@@ -75,6 +81,16 @@
       const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.09), dark);
       grip.position.set(0, -0.14, 0.12);
       g.add(tube, cone, grip);
+    } else if (gunId === 'gun_heal') {
+      const white = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.50), white);
+      const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.30), accent);
+      barrel.position.set(0, 0.02, -0.36);
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.14), accent);
+      tank.position.set(0, 0.11, -0.02);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.09), metal);
+      grip.position.set(0, -0.14, 0.14);
+      g.add(body, barrel, tank, grip);
     } else {
       // AK-47 Rifle
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.13, 0.58), metal);
@@ -155,9 +171,10 @@
       let hitEntity = null;
       let hitIsPlayer = false;
 
-      // Check enemy bots
+      // Check bots along ray (Heal Gun can hit both zombies to cure and friendly red bots to heal)
       for (const b of bots) {
-        if (b === shooter || b.isDead || b.team === shooterTeam) continue;
+        if (b === shooter || b.isDead) continue;
+        if (!gun.isHealGun && b.team === shooterTeam) continue;
         const d = rayHitsBox(origin, dir, maxDist, b.position);
         if (d !== null && d < maxDist) {
           maxDist = d;
@@ -166,7 +183,7 @@
         }
       }
       // Check human player if hostile to shooter (blue vs red human, or red human vs zombie player)
-      const playerHostile = !isPlayer && player && !player.isDead && (player.isBioZombie ? shooterTeam !== 'bio_zombie' : shooterTeam !== 'red');
+      const playerHostile = !isPlayer && !gun.isHealGun && player && !player.isDead && (player.isBioZombie ? shooterTeam !== 'bio_zombie' : shooterTeam !== 'red');
       if (playerHostile) {
         const d = rayHitsBox(origin, dir, maxDist, player.position);
         if (d !== null && d < maxDist) {
@@ -178,6 +195,49 @@
 
       const endPoint = origin.clone().addScaledVector(dir, maxDist);
       spawnTracer(scene, origin.clone().addScaledVector(dir, 0.6), endPoint, gun.tracerColor);
+
+      if (gun.isHealGun) {
+        if (hitEntity && !hitIsPlayer) {
+          const isBio = !!(window.game && window.game.currentMode === 'biohazard');
+          if (isBio && hitEntity.team === 'bio_zombie') {
+            hitEntity.team = 'red';
+            hitEntity.isTeammate = true;
+            hitEntity.isBioHero = false;
+            hitEntity.maxHealth = 20;
+            hitEntity.health = 20;
+            hitEntity.bioSlowTimer = 0;
+            const cureGunPool = ['gun_rifle', 'gun_shotgun', 'gun_smg'];
+            hitEntity.gunId = cureGunPool[Math.floor(Math.random() * cureGunPool.length)];
+            hitEntity.weaponTier = 'iron';
+            if (typeof hitEntity.updateEquipmentVisuals === 'function') hitEntity.updateEquipmentVisuals();
+            if (typeof hitEntity.updateNametag === 'function') hitEntity.updateNametag(true);
+            if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+              window.soundManager.playDing(1040);
+              setTimeout(() => window.soundManager.playDing(1380), 90);
+            }
+            if (window.game) {
+              window.game.addChatMessage(`§a[治疗枪] ${shooterName} 成功净化了生化幽灵 §f${hitEntity.name}§a，已恢复为人类队友！`);
+              window.game.updateScoreboard();
+              if (window.game.bioStarted) {
+                const remZombies = (window.game.bots || []).filter(b => b && b.team === 'bio_zombie' && !b.isDead).length
+                  + ((window.player && !window.player.isDead && window.player.isBioZombie) ? 1 : 0);
+                if (remZombies === 0 && window.player && !window.player.isBioZombie) {
+                  window.game.victory();
+                }
+              }
+            }
+          } else if (hitEntity.team === shooterTeam) {
+            hitEntity.health = Math.min(hitEntity.maxHealth, hitEntity.health + 15);
+            if (window.soundManager && typeof window.soundManager.playDing === 'function') {
+              window.soundManager.playDing(1180);
+            }
+            if (window.game) {
+              window.game.addChatMessage(`§a[治疗枪] ${shooterName} 为队友 §f${hitEntity.name}§a 回复了 +15 HP！`);
+            }
+          }
+        }
+        continue;
+      }
 
       if (gun.explosiveRadius) {
         // RPG splash damage & shockwave
@@ -286,6 +346,7 @@
       const held = player.hotbar[player.selectedSlot];
       if (!held || held.type !== 'gun') return;
       const gun = GUN_MAP[held.gunId || held.id] || GUN_MAP.gun_rifle;
+      if (gun.isHealGun) return;
       const world = game.world;
       const bots = game.bots || [];
       if (!world || bots.length === 0) return;
@@ -449,6 +510,7 @@
       const grid = document.getElementById('gun-cards-grid');
       grid.innerHTML = '';
       for (const g of GUN_CATALOG) {
+        if (g.isHealGun && !(window.game && window.game.currentMode === 'biohazard' && window.game.selectedClass === 'medic')) continue;
         const card = document.createElement('div');
         card.style.cssText = 'background:#0f172a;border:2px solid #334155;border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;';
         card.innerHTML = `

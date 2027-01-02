@@ -261,6 +261,10 @@ class BedwarsGame {
       this.addChatMessage('§e[职业] 只有选择【医疗兵】职业才能按 H 键救人/群体回血！');
       return;
     }
+    if (this.player.isBioZombie) {
+      this.addChatMessage('§c[医疗兵] 你已变为生化幽灵，无法使用治疗技能！');
+      return;
+    }
     const now = performance.now();
     if (this.medicHealCooldown && now < this.medicHealCooldown) {
       const rem = ((this.medicHealCooldown - now) / 1000).toFixed(1);
@@ -725,7 +729,7 @@ class BedwarsGame {
         { id: 'wind_charge', name: '风弹 x8', type: 'utility', projectileType: 'wind_charge', count: 8 },
         { id: 'fireball', name: '火焰弹 x4', type: 'utility', count: 4 },
         { id: 'golden_apple', name: '金苹果 x2', type: 'utility', count: 2 },
-        null
+        (this.selectedClass === 'medic') ? { id: 'gun_heal', gunId: 'gun_heal', name: '治疗枪', type: 'gun', count: 1 } : null
       ];
       this.player.updateHUD();
       this.player.updateHeldItemVisual();
