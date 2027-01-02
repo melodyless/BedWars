@@ -2639,18 +2639,23 @@ class Player {
   }
 
   updateHUD() {
-    // 1. Health Bar (Hearts)
+    // 1. Health Bar (Hearts scaled proportionally to maxHealth + exact HP when maxHealth > 20)
     const healthEl = document.getElementById('health-container');
     if (healthEl) {
       let heartsHtml = '';
       const totalHearts = 10;
-      const currentHearts = Math.ceil(this.health / 2);
+      const maxHp = this.maxHealth || 20;
+      const curHp = Math.max(0, Math.round(this.health));
+      const currentHearts = curHp > 0 ? Math.max(1, Math.ceil((curHp / maxHp) * totalHearts)) : 0;
       for (let i = 1; i <= totalHearts; i++) {
         if (i <= currentHearts) {
           heartsHtml += '<span class="heart heart-full">❤</span>';
         } else {
           heartsHtml += '<span class="heart heart-empty">❤</span>';
         }
+      }
+      if (maxHp > 20) {
+        heartsHtml += `<span style="margin-left:6px;font-size:13px;font-weight:bold;color:#fca5a5;text-shadow:1px 1px 2px #000;">${curHp}/${maxHp}</span>`;
       }
       healthEl.innerHTML = heartsHtml;
     }
