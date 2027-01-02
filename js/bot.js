@@ -1216,6 +1216,9 @@ class Bot {
     reduction = Math.min(0.85, reduction + teamProt * 0.15);
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
+    if (window.game && window.game.currentMode === 'biohazard' && this.team === 'bio_zombie' && this.bioInvulnUntil && performance.now() < this.bioInvulnUntil) {
+      return;
+    }
     const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 34);
     const actual = isKbBrawl ? 1 : (isExactHeroHit ? 34 : Math.max(1, Math.round(amount * (1 - reduction))));
     this.health -= actual;
@@ -1338,6 +1341,7 @@ class Bot {
           this.state = 'COMBAT';
           if (this.team === 'bio_zombie') {
             this.gunId = null;
+            this.bioInvulnUntil = performance.now() + 3000;
             this.updateEquipmentVisuals();
             if (typeof this.updateNametag === 'function') this.updateNametag(true);
           }

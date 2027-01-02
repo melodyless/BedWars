@@ -1871,6 +1871,7 @@ class BedwarsGame {
       m.health = 220;
       m.weaponTier = 'diamond';
       m.state = 'COMBAT';
+      m.bioInvulnUntil = performance.now() + 3000;
       if (typeof m.updateEquipmentVisuals === 'function') m.updateEquipmentVisuals();
       if (typeof m.updateNametag === 'function') m.updateNametag(true);
     }

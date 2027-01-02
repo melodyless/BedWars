@@ -1885,6 +1885,9 @@ class Player {
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
     const isBio = !!(window.game && window.game.currentMode === 'biohazard');
+    if (isBio && this.isBioZombie && this.bioInvulnUntil && performance.now() < this.bioInvulnUntil) {
+      return;
+    }
     const isExactHeroHit = !!(isBio && this.isBioHero && amount === 34);
     const isTankZombieHit = !!(isBio && this.playerClass === 'tank' && !this.isBioHero && !this.isBioZombie && amount >= 900);
     const actualDamage = isKbBrawl
@@ -2041,6 +2044,7 @@ class Player {
     this.team = 'bio_zombie';
     this.maxHealth = 180;
     this.health = 180;
+    this.bioInvulnUntil = performance.now() + 3000;
     this.armorTier = 'none';
     this.hotbar = [
       { id: 'sword_diamond', name: '幽灵利爪', type: 'weapon', count: 1, damage: 9 },
@@ -2056,8 +2060,8 @@ class Player {
       window.soundManager.playExplosion();
     }
     if (window.game) {
-      window.game.showBigBanner('§2☣ 你已变为生化幽灵！', '去感染剩余人类赢得胜利！');
-      window.game.addChatMessage('§2[生化危机] §a你已转化为生化幽灵（180 HP）！追杀并感染所有人类即可获胜！');
+      window.game.showBigBanner('§2☣ 你已变为生化幽灵！', '获得 3 秒无敌！去感染剩余人类赢得胜利！');
+      window.game.addChatMessage('§2[生化危机] §a你已转化为生化幽灵（180 HP，3 秒无敌）！追杀并感染所有人类即可获胜！');
       window.game.updateScoreboard();
     }
   }
