@@ -3359,8 +3359,9 @@ class Bot {
         // If target escaped too far, do not get stuck staring across the void: re-evaluate!
         const isPvPDuel = !!(window.game && window.game.currentMode === 'pvp_1v1');
         const isSkyWars = !!(window.game && window.game.currentMode && window.game.currentMode.startsWith('skywars'));
+        const isBioHumanKite = !!(window.game && window.game.currentMode === 'biohazard' && this.team === 'red' && !this.isBioHero && target.entity && (target.entity.team === 'bio_zombie' || target.entity.isBioZombie));
 
-        if (curDist > 12.0) {
+        if (curDist > (isBioHumanKite ? 32.0 : 12.0)) {
           if (isPvPDuel) {
             // In PvP mode, never exit COMBAT! Approach target aggressively
             this.moveTo(targetPos.x, targetPos.z, this.sprintSpeed);
@@ -3411,19 +3412,43 @@ class Bot {
             this.strafeDir = (Math.random() < 0.65) ? -this.strafeDir : this.strafeDir;
           }
 
-          // Approach forward + Strafe sideways (back off slightly if too close so bots don't collide & jump in place)
-          const forwardWeight = curDist > 2.6 ? 0.85 : (curDist < 1.7 ? -0.25 : 0.15);
-          const strafeWeight = 0.65;
-          const moveVx = (dirX * forwardWeight + perpX * this.strafeDir * strafeWeight) * this.sprintSpeed;
-          const moveVz = (dirZ * forwardWeight + perpZ * this.strafeDir * strafeWeight) * this.sprintSpeed;
+          // Approach forward + Strafe sideways (Biohazard human bots kite backwards while shooting zombies)
+          let forwardWeight = curDist > 2.6 ? 0.85 : (curDist < 1.7 ? -0.25 : 0.15);
+          let strafeWeight = 0.65;
+          if (isBioHumanKite) {
+            if (curDist < 12.0) {
+              forwardWeight = -1.0;
+              strafeWeight = 0.55;
+            } else if (curDist < 18.0) {
+              forwardWeight = -0.35;
+              strafeWeight = 0.75;
+            } else {
+              forwardWeight = 0.0;
+              strafeWeight = 0.65;
+            }
+          }
 
           if (!(this.knockbackStunTimer > 0)) {
-      const slowMult = (this.bioSlowTimer > 0) ? 0.55 : 1.0;
-      const moveVx = (dirX * forwardWeight + perpX * this.strafeDir * strafeWeight) * this.sprintSpeed * slowMult;
-      const moveVz = (dirZ * forwardWeight + perpZ * this.strafeDir * strafeWeight) * this.sprintSpeed * slowMult;
-      this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveVx, dt * 10.0);
-      this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveVz, dt * 10.0);
-    }
+            const slowMult = (this.bioSlowTimer > 0) ? 0.55 : 1.0;
+            let rawVx = (dirX * forwardWeight + perpX * this.strafeDir * strafeWeight);
+            let rawVz = (dirZ * forwardWeight + perpZ * this.strafeDir * strafeWeight);
+            if (isBioHumanKite) {
+              // Avoid backing into the compact 32x32 arena outer walls by nudging toward center when near edge
+              if (this.position.x > 13.0 && rawVx > 0) rawVx = -Math.abs(rawVx) * 0.4;
+              if (this.position.x < -13.0 && rawVx < 0) rawVx = Math.abs(rawVx) * 0.4;
+              if (this.position.z > 13.0 && rawVz > 0) rawVz = -Math.abs(rawVz) * 0.4;
+              if (this.position.z < -13.0 && rawVz < 0) rawVz = Math.abs(rawVz) * 0.4;
+              const mag = Math.hypot(rawVx, rawVz);
+              if (mag > 0.01) {
+                rawVx /= mag;
+                rawVz /= mag;
+              }
+            }
+            const moveVx = rawVx * this.sprintSpeed * slowMult;
+            const moveVz = rawVz * this.sprintSpeed * slowMult;
+            this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, moveVx, dt * 10.0);
+            this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, moveVz, dt * 10.0);
+          }
           this.targetYaw = Math.atan2(dx, dz);
         }
 
