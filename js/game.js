@@ -1862,7 +1862,7 @@ class BedwarsGame {
     this.bioStarted = true;
     const pPos = this.player ? this.player.position : new THREE.Vector3(0, 1, 0);
     const sorted = [...this.bots].sort((a, b) => b.position.distanceTo(pPos) - a.position.distanceTo(pPos));
-    const mothers = sorted.slice(0, 1);
+    const mothers = sorted.slice(0, 3);
     for (const m of mothers) {
       m.team = 'bio_zombie';
       m.isTeammate = false;
@@ -1877,7 +1877,7 @@ class BedwarsGame {
     if (window.soundManager && typeof window.soundManager.playExplosion === 'function') {
       window.soundManager.playExplosion();
     }
-    this.showBigBanner('§2☣ 生化母体觉醒！', '1名母体生化幽灵已出现！用枪械击退并守住120秒！');
+    this.showBigBanner('§2☣ 生化母体觉醒！', '3名母体生化幽灵已出现！用枪械击退并守住120秒！');
     this.addChatMessage(`§2[生化危机] 母体 §a${mothers.map(m => m.name).join('、')} §2已觉醒！快上四角高台守点！`);
     this.updateScoreboard();
   }
