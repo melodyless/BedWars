@@ -813,7 +813,7 @@ class Player {
       }
 
       if (window.game && window.game.currentMode === 'biohazard') {
-        if (this.isBioZombie) dmg = closestBot.isBioHero ? 20 : 999;
+        if (this.isBioZombie) dmg = closestBot.isBioHero ? 34 : 999;
         else if (this.isBioHero) dmg = 90;
       }
       this.lastAttackTime = performance.now();
@@ -1881,8 +1881,8 @@ class Player {
     if (isGunDamage) reduction *= 0.25;
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
-    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 20);
-    const actualDamage = isKbBrawl ? 1 : (isExactHeroHit ? 20 : Math.max(1, Math.round(amount * (1 - reduction))));
+    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 34);
+    const actualDamage = isKbBrawl ? 1 : (isExactHeroHit ? 34 : Math.max(1, Math.round(amount * (1 - reduction))));
     this.health -= actualDamage;
     window.soundManager.playHit();
 

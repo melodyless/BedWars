@@ -62,7 +62,7 @@ class Bot {
       },
       yellow: {
         name: '黄队',
-        colorStr: '#d4be17',
+        colorStr: '#fbff00',
         colorHex: 0xd4be17,
         prefix: '§e',
         spawn: new THREE.Vector3(-56, 0.6, 0),
@@ -1216,8 +1216,8 @@ class Bot {
     reduction = Math.min(0.85, reduction + teamProt * 0.15);
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
-    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 20);
-    const actual = isKbBrawl ? 1 : (isExactHeroHit ? 20 : Math.max(1, Math.round(amount * (1 - reduction))));
+    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 34);
+    const actual = isKbBrawl ? 1 : (isExactHeroHit ? 34 : Math.max(1, Math.round(amount * (1 - reduction))));
     this.health -= actual;
     this.updateNametag(true);
 
@@ -3492,7 +3492,7 @@ class Bot {
 
           const hitDir = new THREE.Vector3(dx, 0, dz).normalize();
           if (window.game && window.game.currentMode === 'biohazard') {
-            if (this.team === 'bio_zombie') finalDmg = target.entity.isBioHero ? 20 : 999;
+            if (this.team === 'bio_zombie') finalDmg = target.entity.isBioHero ? 34 : 999;
             else if (this.isBioHero) finalDmg = 90;
           }
           const nearVoidEdge = !this.hasGroundBelow(targetPos.x + hitDir.x * 2.5, targetPos.z + hitDir.z * 2.5);
