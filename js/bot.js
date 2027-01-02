@@ -1240,11 +1240,14 @@ class Bot {
         const nx = knockbackDir.x / kbMag;
         const nz = knockbackDir.z / kbMag;
         const isStrongKb = (kbMag > 1.5);
-        const speed = isStrongKb ? (isKbBrawl ? 34.0 : 26.0) : (isKbBrawl ? 22.0 : 8.0);
+        const kbScale = isStrongKb ? 1.0 : Math.min(1.0, kbMag);
+        const speed = isStrongKb ? (isKbBrawl ? 34.0 : 26.0) : ((isKbBrawl ? 22.0 : 8.0) * kbScale);
+        const yLift = isStrongKb ? (isKbBrawl ? 10.0 : 8.8) : ((isKbBrawl ? 8.8 : 4.4) * kbScale);
+        const stun = isStrongKb ? (isKbBrawl ? 1.10 : 0.90) : ((isKbBrawl ? 0.90 : 0.35) * kbScale);
         this.velocity.x = nx * speed;
         this.velocity.z = nz * speed;
-        this.velocity.y = Math.max(this.velocity.y || 0, isStrongKb ? (isKbBrawl ? 10.0 : 8.8) : (isKbBrawl ? 8.8 : 4.4));
-        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isStrongKb ? (isKbBrawl ? 1.10 : 0.90) : (isKbBrawl ? 0.90 : 0.35));
+        this.velocity.y = Math.max(this.velocity.y || 0, yLift);
+        this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, stun);
       }
     }
 

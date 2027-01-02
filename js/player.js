@@ -1924,11 +1924,14 @@ class Player {
       const nx = knockbackDir.x / kbMag;
       const nz = knockbackDir.z / kbMag;
       const isStrongKb = (kbMag > 1.5);
-      const horizSpeed = isKbBrawl ? (isStrongKb ? 32.0 : 22.0) : (isStrongKb ? 24.0 : 7.8);
+      const kbScale = isStrongKb ? 1.0 : Math.min(1.0, kbMag);
+      const horizSpeed = isKbBrawl ? (isStrongKb ? 32.0 : 22.0) : (isStrongKb ? 24.0 : 7.8 * kbScale);
+      const yLift = isKbBrawl ? 8.8 : (isStrongKb ? 8.4 : 4.2 * kbScale);
+      const stun = isKbBrawl ? 0.85 : (isStrongKb ? 0.80 : 0.28 * kbScale);
       this.velocity.x = nx * horizSpeed;
       this.velocity.z = nz * horizSpeed;
-      this.velocity.y = Math.max(this.velocity.y || 0, isKbBrawl ? 8.8 : (isStrongKb ? 8.4 : 4.2));
-      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, isKbBrawl ? 0.85 : (isStrongKb ? 0.80 : 0.28));
+      this.velocity.y = Math.max(this.velocity.y || 0, yLift);
+      this.knockbackStunTimer = Math.max(this.knockbackStunTimer || 0, stun);
     }
 
     this.updateHUD();
