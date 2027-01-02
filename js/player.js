@@ -1884,8 +1884,12 @@ class Player {
     if (isGunDamage) reduction *= 0.25;
 
     const isKbBrawl = !!(window.game && window.game.currentMode === 'knockback_brawl');
-    const isExactHeroHit = !!(window.game && window.game.currentMode === 'biohazard' && this.isBioHero && amount === 34);
-    const actualDamage = isKbBrawl ? 1 : (isExactHeroHit ? 34 : Math.max(1, Math.round(amount * (1 - reduction))));
+    const isBio = !!(window.game && window.game.currentMode === 'biohazard');
+    const isExactHeroHit = !!(isBio && this.isBioHero && amount === 34);
+    const isTankZombieHit = !!(isBio && this.playerClass === 'tank' && !this.isBioHero && !this.isBioZombie && amount >= 900);
+    const actualDamage = isKbBrawl
+      ? 1
+      : (isExactHeroHit ? 34 : (isTankZombieHit ? Math.ceil((this.maxHealth || 50) / 3) : Math.max(1, Math.round(amount * (1 - reduction)))));
     this.health -= actualDamage;
     window.soundManager.playHit();
 

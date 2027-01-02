@@ -3672,8 +3672,8 @@ class BedwarsGame {
               this.bioHeroActivated = true;
               if (this.player && !this.player.isDead && !this.player.isBioZombie) {
                 this.player.isBioHero = true;
-                this.player.maxHealth = 100;
-                this.player.health = 100;
+                this.player.maxHealth = 200;
+                this.player.health = 200;
                 this.player.effects.speed = Math.max(this.player.effects.speed || 0, 35);
                 if (!this.player.hotbar.some(i => i && i.id === 'gun_rpg')) {
                   this.player.addItem({ id: 'gun_rpg', gunId: 'gun_rpg', name: '终极 RPG', type: 'gun', count: 1 });
@@ -3686,12 +3686,12 @@ class BedwarsGame {
               for (const b of (this.bots || [])) {
                 if (b && !b.isDead && b.team === 'red') {
                   b.isBioHero = true;
-                  b.maxHealth = 100;
-                  b.health = 100;
+                  b.maxHealth = 200;
+                  b.health = 200;
                 }
               }
-              this.showBigBanner('§6★ 终极猎手觉醒！ ★', '猎手需5刀击败 · 被猎手击杀的僵尸无法复活！');
-              this.addChatMessage('§6[生化模式] §e残局猎手已觉醒！需5刀击杀，被猎手消灭的幽灵将永久出局！');
+              this.showBigBanner('§6★ 终极猎手觉醒！ ★', '猎手 200 HP · 被猎手击杀的僵尸无法复活！');
+              this.addChatMessage('§6[生化模式] §e残局猎手已觉醒（200 HP）！被猎手消灭的幽灵将永久出局！');
             }
             if (aliveHumans === 0 && this.player && this.player.isBioZombie) {
               this.victory();
